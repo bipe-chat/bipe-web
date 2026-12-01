@@ -6,11 +6,13 @@ import { chrome } from "../copy";
 import type { Lang } from "../shared";
 
 type Kind = "new" | "improved" | "fixed" | "removed";
+/** House platform names (github.com/michellzappa/factory, standards/changelog.md). Older data says "macos". */
+type Platform = "ios" | "android" | "mac" | "macos";
 type Build = {
   build: number;
   version: string | null;
   date: string;
-  updates: { id: string; kind: Kind; platforms: ("ios" | "android" | "macos")[]; headline: string; detail: string }[];
+  updates: { id: string; kind: Kind; platforms: Platform[]; headline: string; detail: string }[];
 };
 type Update = Build["updates"][number];
 const builds = changelogJson as Build[];
@@ -29,8 +31,10 @@ const formatDate = (lang: Lang, date: string) =>
 /** "Versão 1.0.1 (446)", the same text as the app. */
 const buildTitle = (lang: Lang, b: Build) => (b.version ? `${chrome[lang].versions.version} ${b.version} (${b.build})` : `Build ${b.build}`);
 
+const surface = (p: Platform) => (p === "mac" ? "macos" : p);
+
 const tags = (lang: Lang, u: Update) =>
-  `${chrome[lang].versions.kinds[u.kind]} · ${u.platforms.map((p) => chrome[lang].surfaces[p]).join(", ")}`;
+  `${chrome[lang].versions.kinds[u.kind]} · ${u.platforms.map((p) => chrome[lang].surfaces[surface(p)]).join(", ")}`;
 
 export function VersionsPage({ lang }: { lang: Lang }) {
   const c = chrome[lang].versions;
