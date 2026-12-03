@@ -4,7 +4,7 @@ _Bipe, test version. Updated 3 December 2026._
 Bipe is a Brazilian messaging app, still in testing. This page tells you plainly what data we keep, where it lives and why. The Portuguese version is the reference text.
 
 ## Who looks after your data
-During testing, Bipe is run by Envisioning. Questions or requests about your data: [Contact us](/en/help/).
+During testing, Bipe is run by Centaur Labs OÜ, the controller of your data: Sepapaja tn 6, Tallinn, Estonia, registry code 16272218. Questions or requests about your data: [Contact us](/en/help/).
 
 ## What we keep
 - **Your account:** username, display name, the connected devices and protected forms of your PIN, of the access the app creates and of the code to get back into your account. We never see the PIN itself. Accounts from the old test also sign in with an email and a password they chose, kept only in protected form.
