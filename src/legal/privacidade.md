@@ -1,5 +1,5 @@
 # Política de privacidade
-_Bipe, versão de testes. Atualizada em 17 de novembro de 2026._
+_Bipe, versão de testes. Atualizada em 3 de dezembro de 2026._
 
 O Bipe é um app de mensagens brasileiro e ainda está em fase de testes. Aqui você vê, sem rodeio, quais dados a gente guarda, onde eles ficam e por quê.
 
@@ -21,14 +21,14 @@ Durante os testes, o Bipe é tocado pela Envisioning. Dúvidas ou pedidos sobre 
 - **Assistentes de IA:** se você coloca um assistente de IA numa conversa, as mensagens dessa conversa chegam a quem opera o assistente. O app mostra antes se ele roda no Brasil, fora ou em lugar desconhecido.
 - **Conversa com o Suporte Bipe e avisos de problema:** o texto vai para o Starlings, o sistema de trabalho da equipe, na União Europeia. Fotos, arquivos, registros técnicos e capturas de tela ficam só no servidor do Bipe.
 - **Mensagem pelo site:** se você escreve pelo formulário da página de ajuda, a gente guarda seu nome, seu e-mail, a mensagem, o idioma e as respostas da conversa. A gente guarda esses dados no Starlings, o sistema de trabalho da Envisioning, em servidores na União Europeia. Um e-mail leva um link privado para você continuar a conversa. Os dados ficam até você pedir para apagar.
-- **Marcos de uso:** o app não manda estatística. O servidor anota, a partir do que ele já vê, alguns marcos por dia: conta criada, primeira entrada, primeira mensagem, contato verificado, convite enviado ou usado, grupo criado, chamada iniciada, quinto contato e dia de uso, além do sistema (iPhone, Android ou web). Cada marco fica ligado a um código derivado da sua conta, não ao seu nome de usuário, sem conteúdo e sem saber com quem você fala. Serve para saber se o Bipe é útil e em que passo as pessoas desistem. Fica guardado por 13 meses.
+- **Marcos de uso:** o app não manda estatística. O servidor anota, a partir do que ele já vê, alguns marcos por dia: conta criada, primeira entrada, primeira mensagem, contato verificado, convite enviado ou usado, grupo criado, chamada iniciada, quinto contato e dia de uso, além do sistema (iPhone, Android ou web). Cada marco fica ligado a um código, não ao seu nome de usuário. O servidor faz esse código a partir da sua conta, com uma chave secreta que fica só nele. Com essa chave, o servidor consegue ligar o código de volta à sua conta, por isso os marcos somem quando você apaga a conta. Os marcos não têm conteúdo nem dizem com quem você fala. Servem para saber se o Bipe é útil e em que passo as pessoas desistem. Ficam guardados por 13 meses.
 - **Área de transferência:** quando o app abre sem conta, ele pergunta ao celular se tem algo copiado, sem ler o conteúdo. Se tiver, o app mostra o botão "Colar". Ele só lê o que você copiou quando você toca nesse botão, e usa só o código de convite que encontrar. Esse código vai para o servidor do Bipe, como acontece quando você abre um link de convite. No Android instalado pela Google Play, o app também lê o convite que a loja entrega junto com a instalação.
 - **Faixa de idade:** o Bipe não pede sua data de nascimento. O app pergunta ao celular em que faixa de idade você está. No iPhone quem responde é a Apple, e só se você aceitar compartilhar. No Android instalado pela Google Play, quem responde é a Google. O servidor guarda só a faixa (menos de 13, 13 a 15, 16 a 17, ou 18 anos ou mais), de onde ela veio e a data. Quando o celular não responde, a conta fica sem faixa. A faixa serve para dar às contas de menores de 18 anos as proteções que o ECA Digital pede, e uma conta sem faixa recebe as mesmas proteções. Ninguém no app vê sua faixa. Ela fica guardada enquanto a conta existir.
 
 ## O que a gente não faz
 - Não mostra anúncio.
 - Não vende nem repassa seus dados para anunciantes.
-- Não usa ferramenta de análise ou de relatório de erros de terceiros. O app não manda estatística de uso.
+- Não usa ferramenta de análise nem de relatório de erros de terceiros. O app em si não manda estatística de uso. O servidor conta só os marcos de uso lá de cima.
 - No site, a gente conta as visitas com o Umami, um programa de estatística que roda no servidor do Bipe, no Brasil. Ele não usa cookie, não guarda seu IP e não sabe quem você é. Guarda só a página, o site de onde você veio, o tipo de aparelho e de navegador, o idioma e a cidade aproximada, por 13 meses. Códigos de convite e nomes de usuário saem do endereço antes de chegar ao servidor. Se o seu navegador pede para não ser rastreado, nada é contado.
 - No site, a gente também testa qual título da página inicial funciona melhor: o navegador guarda qual versão você viu, e o servidor só soma quantas visitas e cliques cada versão teve, sem saber quem visitou.
 - Não mostra seu número de telefone para outras pessoas no app.
