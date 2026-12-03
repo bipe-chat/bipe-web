@@ -1,5 +1,5 @@
 # Privacy policy
-_Bipe, test version. Updated 17 November 2026._
+_Bipe, test version. Updated 3 December 2026._
 
 Bipe is a Brazilian messaging app, still in testing. This page tells you plainly what data we keep, where it lives and why. The Portuguese version is the reference text.
 
@@ -21,14 +21,14 @@ During testing, Bipe is run by Envisioning. Questions or requests about your dat
 - **AI assistants:** if you add an AI assistant to a chat, the messages in that chat reach whoever runs the assistant. The app shows first whether it runs in Brazil, outside or in an unknown place.
 - **Chat with Bipe Support and problem reports:** the text goes to Starlings, the team's work system, in the European Union. Photos, files, technical logs and screenshots stay on the Bipe server only.
 - **Message from the website:** if you write through the form on the help page, we store your name, your email, the message, the language and the replies in the conversation. We keep this data in Starlings, Envisioning's work system, on servers in the European Union. An email carries a private link so you can continue the conversation. The data stays until you ask us to delete it.
-- **Milestones:** the app sends no statistics. From what the server already sees, it notes a few milestones per day: account created, first sign-in, first message, contact verified, invite sent or used, group created, call started, fifth contact and day of use, plus the platform (iPhone, Android or web). Each one is tied to a code derived from your account, not to your username, with no content and nothing about who you talk to. It tells us whether Bipe is useful and at which step people give up. It is kept for 13 months.
+- **Milestones:** the app sends no statistics. From what the server already sees, it notes a few milestones per day: account created, first sign-in, first message, contact verified, invite sent or used, group created, call started, fifth contact and day of use, plus the platform (iPhone, Android or web). Each one is tied to a code, not to your username. The server makes the code from your account with a secret key that stays on the server. With that key, the server can link the code back to your account, so the milestones are deleted when you delete the account. The milestones hold no content and say nothing about who you talk to. They tell us whether Bipe is useful and at which step people give up. They are kept for 13 months.
 - **Clipboard:** when the app opens without an account, it asks the phone whether something is copied, without reading it. If there is, the app shows a "Paste" button. It reads what you copied only when you tap that button, and uses only the invite code it finds. That code goes to the Bipe server, the same as when you open an invite link. On Android installed from Google Play, the app also reads the invite that the store passes along with the install.
 - **Age range:** Bipe does not ask for your date of birth. The app asks the phone which age range you are in. On iPhone, Apple answers, and only if you agree to share. On Android installed from Google Play, Google answers. The server keeps only the range (under 13, 13 to 15, 16 to 17, or 18 and over), where it came from and the date. When the phone gives no answer, the account has no range. The range gives accounts of people under 18 the protections that Brazil's ECA Digital requires, and an account with no range gets the same protections. Nobody in the app sees your range. It is kept as long as the account exists.
 
 ## What we don't do
 - No ads.
 - We don't sell or pass your data to advertisers.
-- No third-party analytics or crash reporting. The app sends no usage statistics.
+- No third-party analytics or crash reporting. The app itself sends no usage statistics. The server counts only the milestones listed above.
 - On the site, we count visits with Umami, a statistics program that runs on Bipe's own server in Brazil. It uses no cookies, keeps no IP address and does not know who you are. It keeps only the page, the site you came from, the device and browser type, the language and the approximate city, for 13 months. Invite codes and usernames are removed from the address before it reaches the server. If your browser asks not to be tracked, nothing is counted.
 - On the site we also test which home page title works best: your browser keeps which version you saw, and the server only adds up visits and clicks per version, without knowing who visited.
 - We don't show your phone number to other people in the app.
