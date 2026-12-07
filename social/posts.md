@@ -9,7 +9,7 @@ limits and the variety rules are in social/guide.md. Render with:
 
     pnpm store:images --device ig-post --locale pt-BR --listing social/posts.md
 
-Copy rules (social/guide.md): Bipe voice writes "para", bubbles keep "pra", no dashes, the lead message is that the data stays in Brazil.
+Copy rules (social/guide.md): Bipe voice writes "para", bubbles keep "pra", no dashes, the lead message is fewer scams and less noise, and data in Brazil is proof.
 
 
 ## Screenshots
@@ -18,8 +18,8 @@ Copy rules (social/guide.md): Bipe voice writes "para", bubbles keep "pra", no d
 
 | slug | feature | layout | capture | from | bubble | title | sub |
 |---|---|---|---|---|---|---|---|
-| mensagens-no-brasil | - | map |  |  |  | Mensagens com os dados no Brasil | O Bipe guarda suas conversas em servidores daqui |
 | numero-estranho | requests | bubble |  | Pedido de conversa | Oi! Vi seu anúncio, ainda tá disponível? | Número que você não conhece vira pedido | Ele só entra na conversa se você aceitar |
+| mensagens-no-brasil | - | map |  |  |  | Mensagens com os dados no Brasil | O Bipe guarda suas conversas em servidores daqui |
 | pix-antes | pix-check | phone | conferir-pix |  |  | Recebeu um código Pix? Confira antes | O Bipe mostra o nome e o valor que estão no código |
 | nao-sai-do-brasil | brazil-servers | type |  |  |  | Sua conversa não sai do Brasil | Servidores no Brasil, de empresas brasileiras |
 | empresa-no-app | agenda | phone | empresa |  |  | Sua empresa no mesmo app | Com agenda, catálogo e fila |

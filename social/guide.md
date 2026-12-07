@@ -6,7 +6,11 @@ Rules for every Bipe post on Instagram. The posts in social/posts.md and the sto
 
 A post says one thing about Bipe that a person can check in the app. One post, one claim. The claim is about a feature that ships: scripts/brand-images.mjs stops the build when a post names a feature that is not `built`, `testing` or `policy` in bipe-shared/product/parity.json.
 
-The lead message is that the data stays in Brazil. Every run of posts opens with it, and about one post in three is about it.
+The lead message is fewer scams and less noise: what the app does when a stranger writes, a Pix code arrives or a message looks like a scam. Every run of posts opens with it. This follows the Digital Peace strategy (4 December 2026) and the decision in bipe-chat/bipe#314: for people, data in Brazil is proof, not the lead.
+
+Data in Brazil backs the lead. At most one post in three is about it, and it never opens a run. It says only what is true: push notifications go through Apple and Google, and the apps come from their stores.
+
+Never say or suggest that Bipe works with the police, reads messages to find scams or watches people (bipe ADR 0173). The scam warning and the request list act on the phone, for the person who gets the message.
 
 ## Voice
 
