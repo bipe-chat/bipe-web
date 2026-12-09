@@ -1,4 +1,4 @@
-// Agenda scenes (bipe/docs/scheduling.md, ADRs 0099 to 0103; planned). Labels come from the app strings
+// Agenda scenes (bipe/docs/scheduling.md, ADRs 0099 to 0103; built, parity.json). Labels come from the app strings
 // (bipe_agenda_*) through t(); sample data is agendaDemo in scenes.ts; sample values are chrome[lang].sim.agenda.
 import type { ReactNode } from "react";
 import { Avatar, label, who } from "../cast";
@@ -66,7 +66,7 @@ export function BookFlow({ lang, id, beat }: { lang: Lang; id: string; beat: num
           <Avatar id={biz.id} size={72} />
           <strong>{label(biz)} <TrustMark lang={lang} trust={biz.trust} size={20} /></strong>
           <p className="sub">@{biz.handle}</p>
-          <p className="sub">{t(lang, "bipe_badge_institution")} · CNPJ {biz.cnpj}</p>
+          <p className="sub">{t(lang, biz.trust === "institution" ? "bipe_badge_institution" : "bipe_badge_company")} · CNPJ {biz.cnpj}</p>
           <span className="pill wide"><Icon name="calendar" size={16} /> {t(lang, "bipe_agenda_book")}</span>
         </div>
       </Phone>
@@ -130,75 +130,80 @@ export function BookFlow({ lang, id, beat }: { lang: Lang; id: string; beat: num
   );
 }
 
-const HOUR = 56;
-
-/** Owner side in company mode: the day, one column per agenda. Beat 1 the day, 2 a new booking, 3 a block. */
+/**
+ * Owner side (iOS AgendaOwnerView), opened from the Trabalho tab: the day bar, the person chips, "Publicada no
+ * perfil", then one row per booking (time, customer, service · person, status) with the red "Agora" line.
+ * Beat 1 the day, 2 the customer's booking arrives, 3 an Encaixe (walk-in) row.
+ */
 export function AgendaDay({ lang, beat }: { lang: Lang; beat: number }) {
-  const [from, to] = demo.hours;
-  const top = (h: number) => (h - from) * HOUR;
-  const shown = demo.bookings.filter((b) => !b.fresh || beat >= 2);
-  const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const a = chrome[lang].sim.agenda;
+  const hhmm = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}`;
+  const rows = demo.bookings
+    .filter((b) => !b.fresh || beat >= 2)
+    .map((b) => ({ ...b, walkIn: false }))
+    .concat(beat >= 3 ? [{ ...demo.walkIn, walkIn: true }] : [])
+    .sort((x, y) => x.start - y.start);
+  const nowAt = rows.findIndex((r) => r.start > demo.now);
   return (
-    <Phone lang={lang} layout="list" head={t(lang, "bipe_tab_agenda")} footer={<TabBar lang={lang} active="agenda" company />}>
-      <div className="agenda-day-head">
-        <span>{t(lang, "bipe_agenda_today")} · {text(demo.week[demo.pick.day].day, lang)} {demo.week[demo.pick.day].n}</span>
+    <Phone lang={lang} layout="form" head={t(lang, "bipe_tab_agenda")} footer={<TabBar lang={lang} active="work" company />}>
+      <div className="agenda-daybar msg"><Icon name="back" size={16} /><strong>{t(lang, "bipe_agenda_today")} · {text(demo.week[demo.pick.day].day, lang)} {demo.week[demo.pick.day].n}</strong><span className="flip"><Icon name="back" size={16} /></span></div>
+      <div className="agenda-chips msg">
+        <span className="on">{t(lang, "bipe_agenda_all_people")}</span>
+        {demo.agendas.map((n) => <span key={n}>{n}</span>)}
       </div>
-      <div className="agenda-cols">
-        <span />
-        {demo.agendas.map((n) => <strong key={n}>{n}</strong>)}
-      </div>
-      <div className="agenda-grid" style={{ height: (to - from) * HOUR }}>
-        {hours.map((h) => <div className="agenda-hour" key={h} style={{ top: top(h) }}><span>{chrome[lang].sim.agenda.hour(`${String(h).padStart(2, "0")}:00`)}</span></div>)}
-        <div className="agenda-now" style={{ top: top(demo.now) }} />
-        {shown.map((b) => {
-          const s = demo.services[b.service];
-          return (
-            <div key={`${b.agenda}${b.start}`} className={`agenda-slot col${b.agenda}${b.minutes <= 30 ? " short" : ""}${b.fresh ? " fresh msg" : ""}`} style={{ top: top(b.start), height: (b.minutes / 60) * HOUR - 3 }}>
-              <strong>{label(who(b.who))}</strong>
-              <span>{text(s.name, lang)}</span>
-              {b.fresh && <em>{t(lang, "bipe_agenda_new")}</em>}
+      <p className="sub msg">{t(lang, "bipe_agenda_published")}</p>
+      <div className="agenda-rows">
+        {rows.map((r, i) => (
+          <div key={`${r.agenda}${r.start}`}>
+            {i === nowAt && <div className="agenda-nowline"><span>{t(lang, "bipe_agenda_now")}</span></div>}
+            <div className={`agenda-row msg${r.fresh || r.walkIn ? " on" : ""}`}>
+              <span className="agenda-time">{a.hour(hhmm(r.start))}</span>
+              <div className="agenda-row-main">
+                <strong>{r.walkIn ? `${label(who(r.who))} · ${t(lang, "bipe_agenda_walk_in")}` : label(who(r.who))}</strong>
+                <span className="sub">{text(demo.services[r.service].name, lang)} · {demo.agendas[r.agenda]}</span>
+              </div>
+              <span className="sub">{t(lang, "bipe_agenda_status_confirmed")}</span>
             </div>
-          );
-        })}
-        {beat >= 3 && (
-          <div className={`agenda-slot block col${demo.block.agenda} msg`} style={{ top: top(demo.block.start), height: (demo.block.minutes / 60) * HOUR - 3 }}>
-            <strong>{text(demo.block.label, lang)}</strong>
           </div>
-        )}
+        ))}
       </div>
     </Phone>
   );
 }
 
-/** A Bipe push: the business name and a text from the app strings, never free text from the business (ADR 0102). */
-export function Push({ lang, id, body }: { lang: Lang; id: string; body: string }) {
+/**
+ * A Bipe push (bipe-api business-pushes.ts): content-free, so the phone shows fixed text from the app strings.
+ * No business name, service or time ever shows on the lock screen.
+ */
+export function Push({ lang, title, body }: { lang: Lang; title?: string; body: string }) {
   return (
     <div className="push msg">
       <div className="push-head"><span className="push-icon"><Mark size={14} /></span> Bipe <span className="sub">{chrome[lang].sim.agenda.now}</span></div>
-      <strong>{label(who(id))}</strong>
+      {title && <strong>{title}</strong>}
       <p>{body}</p>
     </div>
   );
 }
 
-/** The 24-hour reminder: a push from bipe-api with the business name, the service and the time only (ADR 0102). */
+/** The reminder: a content-free push on the lock screen, then a tap opens the chat with the booking card. */
 export function AgendaReminder({ lang, id, beat }: { lang: Lang; id: string; beat: number }) {
   const a = chrome[lang].sim.agenda;
-  const service = text(picked.service.name, lang);
-  const body = t(lang, "bipe_agenda_reminder_body", a.hour(picked.time), lang === "pt" ? service.toLowerCase() : service, picked.agenda);
-  const actions = ["bipe_agenda_reminder_confirm", "bipe_agenda_reminder_reschedule", "bipe_agenda_cancel"];
+  const biz = who(id);
+  if (beat >= 2) {
+    return (
+      <Phone lang={lang} head={<ChatHead lang={lang} id={biz.id} trust={biz.trust} />}>
+        <div className="booking-pin msg"><BookingCard lang={lang} /></div>
+        {beat >= 3 && <div className="msg"><Bubble lang={lang} out>{text(demo.note, lang)}</Bubble></div>}
+      </Phone>
+    );
+  }
   return (
     <Phone lang={lang} layout="list" head="">
       <div className="lock">
         <span className="lock-day">{a.lockDay}</span>
         <time className="lock-time" data-clock={lang}>{useClock(lang)}</time>
       </div>
-      {beat >= 1 && <Push lang={lang} id={id} body={body} />}
-      {beat >= 2 && (
-        <div className="push-actions msg">
-          {actions.map((k, i) => <span key={k} className={beat >= 3 && i === 0 ? "on" : ""}>{t(lang, k)}{beat >= 3 && i === 0 && <Icon name="check" size={16} />}</span>)}
-        </div>
-      )}
+      {beat >= 1 && <Push lang={lang} title={t(lang, "bipe_push_booking_tomorrow_title")} body={t(lang, "bipe_push_booking_tomorrow_body")} />}
     </Phone>
   );
 }

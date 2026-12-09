@@ -1,4 +1,4 @@
-// Business tool scenes (bipe/docs/business-tools.md, ADRs 0104 to 0107; planned): catálogo, pedidos, orçamento,
+// Business tool scenes (bipe/docs/business-tools.md, ADRs 0104 to 0107; built, parity.json): catálogo, pedidos, orçamento,
 // fila virtual. Labels come from the app strings through t(); sample data is toolsDemo in scenes.ts.
 // Cards reuse the Agenda card look (Agenda.css): drawn from the API, pinned above the chat.
 import { Avatar, label, who } from "../cast";
@@ -83,7 +83,9 @@ export function OrderFlow({ lang, id, beat }: { lang: Lang; id: string; beat: nu
           ))}
         </div>
         <div className="tool-toggle"><span className="on">{t(lang, "bipe_order_pickup")}</span><span>{t(lang, "bipe_order_delivery")}</span></div>
-        <div className="tool-toggle"><span>{t(lang, "bipe_order_pay_pix")}</span><span className="on">{t(lang, "bipe_order_pay_on_site")}</span></div>
+        {/* Spec order-customer: Bipe moves no money, so the app offers pay on site only. */}
+        <div className="tool-line"><span className="sub">{t(lang, "bipe_order_payment")}</span><span>{t(lang, "bipe_order_pay_on_site")}</span></div>
+        <p className="sub">{t(lang, "bipe_order_address_in_chat")}</p>
         <div className="tool-line total"><span>{t(lang, "bipe_order_total")}</span><span>{demo.order.total}</span></div>
         <span className="pill wide agenda-confirm">{t(lang, "bipe_order_send")}</span>
       </Phone>
@@ -97,40 +99,47 @@ export function OrderFlow({ lang, id, beat }: { lang: Lang; id: string; beat: nu
   );
 }
 
-function QuoteCard({ lang, accepted }: { lang: Lang; accepted: boolean }) {
+function QuoteCard({ lang, accepted, choosing }: { lang: Lang; accepted: boolean; choosing: boolean }) {
   const q = demo.quote;
   return (
     <div className="booking">
       <div className="booking-head">
         <span><Icon name="receipt" size={14} /> {t(lang, "bipe_quote_card_title")} · {t(lang, "bipe_quote_version", String(q.version))}</span>
-        {accepted && <span className="booking-chip">{t(lang, "bipe_quote_status_accepted")}</span>}
+        <span className="booking-chip">{t(lang, accepted ? "bipe_quote_status_accepted" : "bipe_quote_status_offered")}</span>
       </div>
       {q.lines.map((l) => <div className="tool-line" key={l.name}><span>{l.name}</span><span>{l.price}</span></div>)}
       <div className="tool-line total"><span>{t(lang, "bipe_order_total")}</span><span>{q.total}</span></div>
       <div className="booking-line muted">{t(lang, "bipe_quote_valid_until", q.valid)}</div>
       {!accepted && (
         <div className="booking-actions">
-          <span className="primary">{t(lang, "bipe_quote_accept")}</span>
-          <span>{t(lang, "bipe_quote_decline")}</span>
+          {choosing ? (
+            <><span className="primary">{t(lang, "bipe_quote_accept_booking")}</span><span>{t(lang, "bipe_quote_accept_order")}</span></>
+          ) : (
+            <><span className="primary">{t(lang, "bipe_quote_accept")}</span><span>{t(lang, "bipe_quote_decline")}</span></>
+          )}
         </div>
       )}
     </div>
   );
 }
 
-/** Orçamento: the customer describes the job in the chat; the quote card pins above it; the customer accepts. */
+/**
+ * Orçamento (spec quote-card): the customer taps Pedir orçamento and describes the job (a business cannot send a
+ * quote without that request), the quote card pins above the chat with "Esperando resposta", then Aceitar opens
+ * Aceitar e agendar / Aceitar e fazer pedido.
+ */
 export function QuoteChat({ lang, id, beat }: { lang: Lang; id: string; beat: number }) {
   const biz = who(id);
   return (
     <Phone lang={lang} head={<ChatHead lang={lang} id={biz.id} trust={biz.trust} />}>
-      {beat >= 3 && <div className="booking-pin msg"><QuoteCard lang={lang} accepted={beat >= 4} /></div>}
-      {beat >= 1 && <div className="msg"><Bubble lang={lang} out>{text(demo.quote.ask, lang)}</Bubble></div>}
-      {beat >= 2 && <div className="msg"><Bubble lang={lang}>{text(demo.quote.reply, lang)}</Bubble></div>}
+      {beat >= 3 && <div className="booking-pin msg"><QuoteCard lang={lang} accepted={false} choosing={beat >= 4} /></div>}
+      {beat >= 1 && <div className="msg card-item"><span className="pill wide"><Icon name="receipt" size={16} /> {t(lang, "bipe_quote_request")}</span><p className="sub">{t(lang, "bipe_quote_requested")}</p></div>}
+      {beat >= 2 && <div className="msg"><Bubble lang={lang} out>{text(demo.quote.ask, lang)}</Bubble></div>}
     </Phone>
   );
 }
 
-/** Fila virtual: the customer's place (beat 1), a push with 2 people ahead (beat 2), then the call (beat 3). */
+/** Fila virtual: the customer's place (beat 1), the place moves up (beat 2), then the content-free call push (beat 3). */
 export function QueueView({ lang, id, beat }: { lang: Lang; id: string; beat: number }) {
   const biz = who(id);
   const q = demo.queue;
@@ -138,8 +147,7 @@ export function QueueView({ lang, id, beat }: { lang: Lang; id: string; beat: nu
   return (
     <Phone lang={lang} layout="form" head={t(lang, "bipe_queue_title")}>
       <BizTitle lang={lang} id={id} title={text(q.service, lang)} />
-      {beat === 2 && <Push lang={lang} id={id} body={t(lang, "bipe_queue_push_two_ahead", label(biz))} />}
-      {called && <Push lang={lang} id={id} body={t(lang, "bipe_queue_push_called", label(biz))} />}
+      {called && <Push lang={lang} body={t(lang, "bipe_push_queue_called_body")} />}
       <div className={`tool-queue msg${called ? " called" : ""}`} key={called ? "c" : "w"}>
         {called ? (
           <strong className="tool-queue-big">{t(lang, "bipe_queue_called")}</strong>

@@ -9,20 +9,16 @@ import type { Trust } from "../cast";
 export type Text = string | { pt: string; en: string };
 
 export type Line =
-  | { from: string; text: Text }
+  /** `stolen`: sent after a guardian marked the account as stolen; the app adds the theft marker under it. */
+  | { from: string; text: Text; stolen?: boolean }
   /** A text sticker from STICKERS in SceneParts.tsx. */
   | { from: string; sticker: string }
   /** A voice message with the sender's transcript (ADR 0023). The scam check reads the transcript of an incoming one. */
   | { from: string; voice: string; transcript: Text }
   /** A shared location (ADR 0131). `until`: live location, shared until that time (MSC3489). */
   | { from: string; location: Text; until?: string }
-  | { card: "unverified"; age: Text }
-  | { card: "external" | "securityChange" | "suspended" | "mismatch" }
-  | { card: "nickname" }
-  | { card: "pix"; amount: string; description?: string; pause?: boolean }
+  | { card: "pix"; amount: string; description?: string }
   | { card: "notice"; text: Text }
-  /** Money pause (money-pause): the copy button stays locked and counts down. */
-  | { card: "pause"; seconds: number }
   /** A note from the app, from the app strings. */
   | { card: "app"; key: string; args?: string[] }
   /** A charge from a CNPJ-verified institution (pix-charges). Shows "pago" from line number `paidAt` (1-based). */
@@ -41,9 +37,17 @@ export type InboxRow = { with: string; savedAs?: string; trust?: Trust; preview:
 /** A message request (requests): apart from the chats, with accept and ignore. */
 export type RequestRow = { with: string; preview: Text; age: Text };
 
+/**
+ * The request screen that comes before the chat (spec chat-request): the person, the profile facts, the trust block,
+ * then Aceitar. A request carries no message. Trust warnings about a person live here, never in the timeline.
+ * `facts`: [string key, ...args] (bipe_profile_fact_*). `photoMatch` / `notContact`: the name of the contact copied.
+ */
+export type Request = { facts?: [string, ...Text[]][]; photoMatch?: string; notContact?: string };
+
 export type Scene =
-  | { kind: "chat"; with: string; savedAs?: string; trust?: Trust; names?: Record<string, string>; lines: Line[]; footer?: "readOnly" | "stickers" }
-  | { kind: "inbox"; rows: InboxRow[]; requests?: RequestRow[] }
+  | { kind: "chat"; with: string; savedAs?: string; trust?: Trust; names?: Record<string, string>; request?: Request; lines: Line[]; footer?: "readOnly" | "stickers" | "identityChange" | "theft" }
+  /** `open`: after the rows, tap the Pedidos row and open the first request (its trust facts). */
+  | { kind: "inbox"; rows: InboxRow[]; requests?: RequestRow[]; open?: Request }
   | { kind: "trustProfile"; me: string; done: number }
   /** New chat by @: each typed handle checked by the reference logic (reserved-names, lookalikes). */
   | { kind: "lookup"; typed: string[] }
@@ -51,6 +55,8 @@ export type Scene =
   | { kind: "scan"; with: string; first: Text }
   /** The Pix R$ 0,01 verification step (verified-badge). */
   | { kind: "verifyPix"; me: string }
+  /** The gov.br verification (verified-badge, govbr-verify; on in tester builds). */
+  | { kind: "verifyGovbr"; me: string }
   /** Contacts already on Bipe, found only by people who have the number saved (phone-discovery). */
   | { kind: "contacts"; found: string[] }
   /** Agenda, customer side: profile, service, person, time, confirm, then the booking card in the chat (agendaDemo). */
@@ -85,49 +91,46 @@ export const scenes = {
     lines: [
       { from: ME, text: { pt: "Oi Rafa, a bike ainda tá disponível?", en: "Hi Rafa, is the bike still for sale?" } },
       { from: "rafa", text: { pt: "Tá sim! Fica 850 com a revisão feita", en: "Yes! 850, and it has just been serviced" } },
-      { from: ME, text: { pt: "Fechado, me manda o Pix", en: "Deal, send me the Pix request" } },
-      { card: "pix", amount: "R$ 850,00", description: "Bike usada, revisada" },
+      { from: ME, text: { pt: "Fechado! Passo aí amanhã pra buscar", en: "Deal! I'll come and get it tomorrow" } },
+      { from: "rafa", text: { pt: "Combinado, te espero às 10h", en: "Great, see you at 10" } },
     ],
   },
   "numero-novo": {
-    kind: "chat", with: "golpista",
+    kind: "chat", request: { photoMatch: "Mãe", facts: [["bipe_profile_fact_created", { pt: "2 dias", en: "2 days" }]] }, with: "golpista",
     lines: [
-      { card: "unverified", age: { pt: "2 dias", en: "2 days" } },
       { from: "golpista", text: { pt: "Oi filha, troquei de número. Essa é minha conta nova aqui", en: "Hi sweetie, I changed my number. This is my new account" } },
       { from: ME, text: { pt: "Mãe? O que houve com o outro?", en: "Mom? What happened to the old one?" } },
-      { from: "golpista", text: { pt: "Caiu na água. Preciso pagar um boleto hoje ainda, me faz um Pix que amanhã te devolvo", en: "It fell in the water. I need to pay a bill today, send me a Pix and I will pay you back tomorrow" } },
+      { from: "golpista", text: { pt: "Caiu na água. Preciso pagar um boleto hoje ainda, faz um Pix pra joana.lima.2@example.com que amanhã te devolvo", en: "It fell in the water. I need to pay a bill today, send a Pix to joana.lima.2@example.com and I will pay you back tomorrow" } },
     ],
   },
   "nome-diferente": {
-    kind: "chat", with: "joao", savedAs: "Paulo Mendes",
+    kind: "chat", request: {}, with: "joao", savedAs: "Paulo Mendes",
     lines: [
-      { from: "joao", text: { pt: "Oi sobrinha, tô sem acesso ao app do banco. Me empresta 850? Devolvo sexta", en: "Hi dear, I can't get into my bank app. Can you lend me 850? I will pay you back Friday" } },
-      { card: "pix", amount: "R$ 850,00", pause: true },
-      { card: "mismatch" },
+      { from: "joao", text: { pt: "Oi sobrinha, tô sem acesso ao app do banco. Me empresta 850 pelo Pix joao.pereira.2@example.com? Devolvo sexta", en: "Hi dear, I can't get into my bank app. Can you lend me 850 by Pix to joao.pereira.2@example.com? I will pay you back Friday" } },
+      { from: ME, text: { pt: "Vou ligar pro tio Paulo antes", en: "I'll call Uncle Paulo first" } },
     ],
   },
   "aparelho-novo": {
-    kind: "chat", with: "fernanda", trust: "suspended",
+    kind: "chat", with: "fernanda", trust: "suspended", footer: "identityChange",
     lines: [
-      { card: "securityChange" },
       { from: "fernanda", text: { pt: "Oi! Comprei celular novo, tô configurando tudo", en: "Hi! I got a new phone, still setting it up" } },
       { from: ME, text: { pt: "Beleza. Me liga rapidinho pra eu confirmar que é você?", en: "OK. Can you give me a quick call so I know it is you?" } },
       { from: "fernanda", text: { pt: "Ligo sim, 2 min", en: "Sure, give me 2 min" } },
     ],
   },
   "de-fora": {
-    kind: "chat", with: "marina",
+    kind: "chat", request: {}, with: "marina",
     lines: [
-      { card: "external" },
       { from: "marina", text: { pt: "Oi Gabi! Te achei pelo seu @. Uso outro servidor Matrix", en: "Hi Gabi! I found you by your @. I use another Matrix server" } },
       { from: ME, text: { pt: "Oi Marina! Chegou certinho aqui", en: "Hi Marina! It arrived fine" } },
     ],
   },
+  // A company-sealed clinic (cnpj-badge): the reminder, then a question card to tap instead of "reply 1 or 2" (ADR 0081).
   instituicao: {
     kind: "chat", with: "clinica",
     lines: [
-      { card: "notice", text: { pt: "Sua consulta é amanhã, às 14h, com a Dra. Ana. Responda 1 para confirmar ou 2 para remarcar.", en: "Your appointment with Dr Ana is tomorrow at 2 pm. Reply 1 to confirm or 2 to reschedule." } },
-      { from: ME, text: "1" },
+      { from: "clinica", text: { pt: "Sua consulta é amanhã, às 14h, com a Dra. Ana.", en: "Your appointment with Dr Ana is tomorrow at 2 pm." } },
+      { card: "poll", question: { pt: "Você confirma?", en: "Do you confirm?" }, options: [{ label: { pt: "Confirmo", en: "I confirm" }, votes: 1 }, { label: { pt: "Quero remarcar", en: "I want to reschedule" }, votes: 0 }], mine: 0, ask: true },
       { from: "clinica", text: { pt: "Consulta confirmada. Até amanhã.", en: "Appointment confirmed. See you tomorrow." } },
     ],
   },
@@ -141,9 +144,8 @@ export const scenes = {
     ],
   },
   mae: {
-    kind: "chat", with: "joana", savedAs: "Mãe",
+    kind: "chat", request: {}, with: "joana", savedAs: "Mãe",
     lines: [
-      { card: "nickname" },
       { from: "joana", text: { pt: "Filha, chego sábado de manhã. Me busca na rodoviária?", en: "Sweetie, I arrive Saturday morning. Can you pick me up at the bus station?" } },
       { from: ME, text: { pt: "Busco sim, mãe", en: "Sure, mom" } },
     ],
@@ -159,21 +161,19 @@ export const scenes = {
     ],
   },
   "falso-suporte": {
-    kind: "chat", with: "suporte",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "5 horas", en: "5 hours" }]] }, with: "suporte",
     lines: [
-      { card: "unverified", age: { pt: "5 horas", en: "5 hours" } },
       { from: "suporte", text: { pt: "Olá, aqui é da central de segurança do seu banco. Identificamos uma compra de R$ 2.399 no seu cartão. Foi você?", en: "Hello, this is your bank's security centre. We found a R$ 2,399 purchase on your card. Was it you?" } },
       { from: ME, text: { pt: "Não fui eu!", en: "It wasn't me!" } },
-      { from: "suporte", text: { pt: "Pra cancelar a compra, me passa o código que chegou agora por SMS", en: "To cancel the purchase, tell me the code you just got by SMS" } },
+      { from: "suporte", text: { pt: "Sou do suporte do banco. Pra cancelar a compra, me passa o código que chegou por SMS", en: "I'm from the bank's support. To cancel the purchase, tell me the code you got by SMS" } },
     ],
   },
   "renda-extra": {
-    kind: "chat", with: "camila",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "3 dias", en: "3 days" }]] }, with: "camila",
     lines: [
-      { card: "unverified", age: { pt: "3 dias", en: "3 days" } },
       { from: "camila", text: { pt: "Oi! Temos uma vaga de renda extra: você ganha R$ 50 por tarefa curtindo vídeos. Posso explicar?", en: "Hi! We have a side job: you earn R$ 50 per task liking videos. Can I explain?" } },
       { from: ME, text: { pt: "Como funciona?", en: "How does it work?" } },
-      { from: "camila", text: { pt: "Pra liberar seus ganhos, faz um Pix de R$ 30 de taxa pra chave 11987654321", en: "To release your earnings, send a R$ 30 fee by Pix to key 11987654321" } },
+      { from: "camila", text: { pt: "Pra liberar seus ganhos, faz um Pix de R$ 30 de taxa pra chave camila.vagas@example.com", en: "To release your earnings, send a R$ 30 fee by Pix to key camila.vagas@example.com" } },
     ],
   },
   pessoalmente: {
@@ -202,12 +202,11 @@ export const scenes = {
     ],
   },
   "falso-pastor": {
-    kind: "chat", with: "falsapastora",
+    kind: "chat", request: { photoMatch: "Pastora Débora", facts: [["bipe_profile_fact_created", { pt: "1 dia", en: "1 day" }]] }, with: "falsapastora",
     lines: [
-      { card: "unverified", age: { pt: "1 dia", en: "1 day" } },
       { from: "falsapastora", text: { pt: "Graça e paz, irmã! Estou usando este número novo", en: "Grace and peace, sister! I am using this new number" } },
       { from: ME, text: { pt: "Pastora? Aconteceu alguma coisa?", en: "Pastor? Is something wrong?" } },
-      { from: "falsapastora", text: { pt: "A igreja precisa de uma oferta urgente pra reforma do telhado. Faz um Pix pra chave 11987654321 ainda hoje", en: "The church needs an urgent offering for the roof repair. Send a Pix to key 11987654321 today" } },
+      { from: "falsapastora", text: { pt: "A igreja precisa de uma oferta urgente pra reforma do telhado. Faz um Pix pra chave oferta.telhado@example.com ainda hoje", en: "The church needs an urgent offering for the roof repair. Send a Pix to key oferta.telhado@example.com today" } },
     ],
   },
   escola: {
@@ -215,17 +214,18 @@ export const scenes = {
     lines: [
       { from: "sandra", text: { pt: "Bom dia, famílias! Amanhã é dia do brinquedo. Mandem com o nome da criança", en: "Good morning, families! Tomorrow is toy day. Please label toys with your child's name" } },
       { from: "juliana", text: { pt: "Pode ser bicicleta?", en: "Can it be a bike?" } },
-      { from: "intruso", text: { pt: "Pais, a taxa da excursão é R$ 45. Pix pra chave 11987654321 até hoje", en: "Parents, the school trip fee is R$ 45. Pix to key 11987654321 by today" } },
+      { from: "intruso", text: { pt: "Pais, a taxa da excursão é R$ 45. Pix pra chave excursao.3b@example.com até hoje", en: "Parents, the school trip fee is R$ 45. Pix to key excursao.3b@example.com by today" } },
       { from: "sandra", text: { pt: "Atenção: a escola não cobra nada por aqui. A excursão é paga só na secretaria", en: "Note: the school never charges anything here. Pay for the trip at the school office only" } },
       { from: "marcos", text: { pt: "Valeu, Tia Sandra. Eu ia pagar agora", en: "Thanks, Ms Sandra. I was about to pay" } },
     ],
   },
+  // Conversas holds DMs only: groups live in the Grupos tab, and a stranger waits in Pedidos until accepted (spec app-tabs, chat-requests).
   conversas: {
     kind: "inbox",
+    requests: [{ with: "golpista", preview: { pt: "", en: "" }, age: { pt: "2 dias", en: "2 days" } }],
     rows: [
       { with: "joana", savedAs: "Mãe", preview: { pt: "Chego sábado de manhã. Me busca?", en: "I arrive Saturday morning. Can you pick me up?" }, time: "10:24", unread: 2 },
-      { with: "familia", preview: { pt: "Vô Antônio: Domingo tem almoço aqui em casa", en: "Grandpa Antônio: Sunday lunch at my place" }, time: "09:58", unread: 5 },
-      { with: "golpista", preview: { pt: "Oi filha, troquei de número. Essa é minha conta nova aqui", en: "Hi sweetie, I changed my number. This is my new account" }, time: "09:12", unread: 1 },
+      { with: "pedro", preview: { pt: "Te mandei o arquivo da apresentação", en: "I sent you the slides" }, time: "09:58", unread: 1 },
       { with: "rafa", preview: { pt: "Pix recebido, valeu!", en: "Pix received, thanks!" }, time: "ontem" },
       { with: "clinica", preview: { pt: "Consulta confirmada. Até amanhã.", en: "Appointment confirmed. See you tomorrow." }, time: "ontem" },
       { with: "fernanda", trust: "suspended", preview: { pt: "Ligo sim, 2 min", en: "Sure, give me 2 min" }, time: "seg" },
@@ -235,29 +235,27 @@ export const scenes = {
   },
   perfil: { kind: "trustProfile", me: "gabi", done: 2 },
   pedidos: {
-    kind: "inbox",
+    kind: "inbox", open: { photoMatch: "Mãe", facts: [["bipe_profile_fact_created", { pt: "2 dias", en: "2 days" }]] },
     requests: [{ with: "golpista", preview: { pt: "Oi filha, troquei de número. Essa é minha conta nova aqui", en: "Hi sweetie, I changed my number. This is my new account" }, age: { pt: "2 dias", en: "2 days" } }],
     rows: [
       { with: "joana", savedAs: "Mãe", preview: { pt: "Chego sábado de manhã. Me busca?", en: "I arrive Saturday morning. Can you pick me up?" }, time: "10:24", unread: 2 },
-      { with: "familia", preview: { pt: "Vô Antônio: Domingo tem almoço aqui em casa", en: "Grandpa Antônio: Sunday lunch at my place" }, time: "09:58", unread: 5 },
+      { with: "pedro", preview: { pt: "Te mandei o arquivo da apresentação", en: "I sent you the slides" }, time: "09:58", unread: 1 },
       { with: "rafa", preview: { pt: "Pix recebido, valeu", en: "Pix received, thanks" }, time: "ontem" },
       { with: "clinica", preview: { pt: "Consulta confirmada. Até amanhã.", en: "Appointment confirmed. See you tomorrow." }, time: "ontem" },
     ],
   },
   "pausa-pix": {
-    kind: "chat", with: "golpista",
+    kind: "chat", request: { photoMatch: "Mãe", facts: [["bipe_profile_fact_created", { pt: "2 dias", en: "2 days" }]] }, with: "golpista",
     lines: [
-      { card: "unverified", age: { pt: "2 dias", en: "2 days" } },
       { from: "golpista", text: { pt: "Oi filha, essa é minha conta nova. Salva aí", en: "Hi sweetie, this is my new account. Save it" } },
       { from: ME, text: { pt: "Oi mãe, salvei", en: "Hi mom, saved it" } },
       { from: "golpista", text: { pt: "Preciso pagar um boleto hoje ainda. Faz um Pix pra essa chave: joana.lima.2@example.com", en: "I need to pay a bill today. Send a Pix to this key: joana.lima.2@example.com" } },
-      { card: "pause", seconds: 5 },
+      { from: ME, text: { pt: "Vou ligar pra minha mãe antes", en: "I'll call my mom first" } },
     ],
   },
   "mae-outro-nome": {
-    kind: "chat", with: "patricia", savedAs: "Mãe",
+    kind: "chat", request: {}, with: "patricia", savedAs: "Mãe",
     lines: [
-      { card: "nickname" },
       { from: "patricia", text: { pt: "Filha, me faz um Pix hoje ainda? Te devolvo amanhã", en: "Sweetie, can you send me a Pix today? I will pay you back tomorrow" } },
     ],
   },
@@ -265,6 +263,7 @@ export const scenes = {
   "letra-disfarcada": { kind: "lookup", typed: ["1tau", "c0rreios", "bradesc0"] },
   "qr-conversa": { kind: "scan", with: "rafa", first: { pt: "Oi Rafa, aqui é a Gabi da feira de bikes", en: "Hi Rafa, it's Gabi from the bike fair" } },
   "verificacao-pix": { kind: "verifyPix", me: "gabi" },
+  "verificacao-govbr": { kind: "verifyGovbr", me: "gabi" },
   cobranca: {
     kind: "chat", with: "clinica",
     lines: [
@@ -318,17 +317,15 @@ export const scenes = {
   },
   // One scene per golpe page (bipe#175): the golpe as it arrives on Bipe. The warning, when there is one, comes from the detector.
   "falso-chefe": {
-    kind: "chat", with: "falsochefe",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "1 dia", en: "1 day" }]] }, with: "falsochefe",
     lines: [
-      { card: "unverified", age: { pt: "1 dia", en: "1 day" } },
       { from: "falsochefe", text: { pt: "Oi, é o Carlos. Tô numa reunião e não consigo falar agora. Preciso que você faça um Pix urgente pra um fornecedor", en: "Hi, it's Carlos. I'm in a meeting and can't talk. I need you to send an urgent Pix to a supplier" } },
       { from: ME, text: { pt: "Carlos? Esse número é seu?", en: "Carlos? Is this your number?" } },
     ],
   },
   "codigo-engano": {
-    kind: "chat", with: "lucas",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "2 horas", en: "2 hours" }]] }, with: "lucas",
     lines: [
-      { card: "unverified", age: { pt: "2 horas", en: "2 hours" } },
       { from: "lucas", text: { pt: "Oi, desculpa, mandei um código pro seu número sem querer. Me passa o código que chegou?", en: "Hi, sorry, I sent a code to your number by mistake. Can you tell me the code you got?" } },
     ],
   },
@@ -341,31 +338,28 @@ export const scenes = {
     ],
   },
   "falso-advogado": {
-    kind: "chat", with: "advogado",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "3 dias", en: "3 days" }]] }, with: "advogado",
     lines: [
-      { card: "unverified", age: { pt: "3 dias", en: "3 days" } },
       { from: "advogado", text: { pt: "Boa tarde, aqui é do escritório do seu advogado.", en: "Good afternoon, this is your lawyer's office." } },
       { from: "advogado", text: { pt: "Seu processo foi ganho e o valor de R$ 18.400 está liberado. Pra receber, precisa pagar as custas de R$ 1.250 hoje. Chave Pix: custas.processo@example.com", en: "You won your case and R$ 18,400 has been released. To receive it, pay R$ 1,250 in court costs today. Pix key: custas.processo@example.com" } },
+      { from: ME, text: { pt: "Vou ligar pro escritório no número que já tenho", en: "I'll call the office on the number I already have" } },
     ],
   },
   "orgao-publico": {
-    kind: "chat", with: "valores",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "4 horas", en: "4 hours" }]] }, with: "valores",
     lines: [
-      { card: "unverified", age: { pt: "4 horas", en: "4 hours" } },
       { from: "valores", text: { pt: "Você tem R$ 1.240 em valores a receber. Consulte e resgate hoje em valoresareceber-bcb.site", en: "You have R$ 1,240 in unclaimed money. Check and claim it today at valoresareceber-bcb.site" } },
     ],
   },
   "taxa-correios": {
-    kind: "chat", with: "rastreio",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "1 hora", en: "1 hour" }]] }, with: "rastreio",
     lines: [
-      { card: "unverified", age: { pt: "1 hora", en: "1 hour" } },
       { from: "rastreio", text: { pt: "Seu pacote está retido na alfândega. Pague a taxa de R$ 9,90 para liberar: rastreio-correios.online", en: "Your parcel is held in customs. Pay the R$ 9.90 fee to release it: rastreio-correios.online" } },
     ],
   },
   "falso-suporte-bipe": {
-    kind: "chat", with: "falsobipe",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "5 horas", en: "5 hours" }]] }, with: "falsobipe",
     lines: [
-      { card: "unverified", age: { pt: "5 horas", en: "5 hours" } },
       { from: "falsobipe", text: { pt: "Olá, aqui é do suporte do Bipe. Sua conta vai ser desativada hoje. Me passa sua senha de 8 números pra confirmar que é você", en: "Hello, this is Bipe support. Your account will be closed today. Tell me your 8-digit password to confirm it is you" } },
     ],
   },
@@ -393,24 +387,22 @@ export const scenes = {
     ],
   },
   "pix-errado": {
-    kind: "chat", with: "marcelo",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "20 minutos", en: "20 minutes" }]] }, with: "marcelo",
     lines: [
-      { card: "unverified", age: { pt: "20 minutos", en: "20 minutes" } },
       { from: "marcelo", text: { pt: "Oi, fiz um Pix errado pra você de R$ 380. Pode devolver pra essa chave? 4f1c2b9e-7a3d-4c55-9e21-0b8d6f3a2c71", en: "Hi, I sent you R$ 380 by Pix by mistake. Can you send it back to this key? 4f1c2b9e-7a3d-4c55-9e21-0b8d6f3a2c71" } },
       { from: ME, text: { pt: "Vou devolver pelo botão do banco", en: "I will return it with my bank's refund button" } },
     ],
   },
   boleto: {
-    kind: "chat", with: "colegio",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "1 dia", en: "1 day" }]] }, with: "colegio",
     lines: [
-      { card: "unverified", age: { pt: "1 dia", en: "1 day" } },
       { from: "colegio", text: { pt: "Mensalidade de outubro com novo banco. Pague por este boleto: 23793.38128 60000.000003 00000.000400 1 84340000012000", en: "October fee, new bank. Pay with this bill: 23793.38128 60000.000003 00000.000400 1 84340000012000" } },
+      { from: ME, text: { pt: "Vou conferir no app do colégio antes", en: "I'll check in the school's app first" } },
     ],
   },
   emprestimo: {
-    kind: "chat", with: "credito",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "2 dias", en: "2 days" }]] }, with: "credito",
     lines: [
-      { card: "unverified", age: { pt: "2 dias", en: "2 days" } },
       { from: "credito", text: { pt: "Seu empréstimo de R$ 15.000 foi aprovado. Para liberar hoje ainda, faça o pix do seguro de R$ 390 para a chave creditoja@example.com", en: "Your R$ 15,000 loan is approved. To release it today, send the R$ 390 insurance by Pix to key creditoja@example.com" } },
     ],
   },
@@ -422,23 +414,20 @@ export const scenes = {
     ],
   },
   aposta: {
-    kind: "chat", with: "sinais",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "6 horas", en: "6 hours" }]] }, with: "sinais",
     lines: [
-      { card: "unverified", age: { pt: "6 horas", en: "6 hours" } },
       { from: "sinais", text: { pt: "Seu saldo da bet fechada está retido. Para receber a devolução, pague a taxa de R$ 59 pelo pix taxa.devolucao@example.com", en: "Your balance from the closed betting site is on hold. To get it back, pay a R$ 59 fee by Pix to taxa.devolucao@example.com" } },
     ],
   },
   "link-falso": {
-    kind: "chat", with: "suporte",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "3 horas", en: "3 hours" }]] }, with: "suporte",
     lines: [
-      { card: "unverified", age: { pt: "3 horas", en: "3 hours" } },
       { from: "suporte", text: { pt: "Seu cartão foi bloqueado por segurança. Desbloqueie agora em itau-desbloqueio.top", en: "Your card was blocked for security. Unblock it now at itau-desbloqueio.top" } },
     ],
   },
   "acesso-remoto": {
-    kind: "chat", with: "suporte",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "5 horas", en: "5 hours" }]] }, with: "suporte",
     lines: [
-      { card: "unverified", age: { pt: "5 horas", en: "5 hours" } },
       { from: "suporte", text: { pt: "Identificamos uma compra de R$ 2.399 no seu cartão. Foi você?", en: "We found a R$ 2,399 purchase on your card. Was it you?" } },
       { from: ME, text: { pt: "Não fui eu", en: "It wasn't me" } },
       { from: "suporte", text: { pt: "Pra cancelar a compra, instala o app de proteção pelo link protecao-cartao.app e me fala o código que aparecer", en: "To cancel the purchase, install the protection app from protecao-cartao.app and tell me the code it shows" } },
@@ -446,31 +435,27 @@ export const scenes = {
   },
   // A chat, not the inbox: ScenePhone runs the reference detector on chat messages only (bipe#181).
   ameaca: {
-    kind: "chat", with: "desconhecido",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "10 minutos", en: "10 minutes" }]] }, with: "desconhecido",
     lines: [
-      { card: "unverified", age: { pt: "10 minutos", en: "10 minutes" } },
       { from: "desconhecido", text: { pt: "Sei onde você mora e o nome da sua mãe. Faz um pix de 3 mil hoje ainda e fica tudo bem", en: "I know where you live and your mother's name. Send 3,000 by Pix today and nothing happens" } },
     ],
   },
   sequestro: {
-    kind: "chat", with: "desconhecido",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "5 minutos", en: "5 minutes" }]] }, with: "desconhecido",
     lines: [
-      { card: "unverified", age: { pt: "5 minutos", en: "5 minutes" } },
       { from: "desconhecido", text: { pt: "Estamos com a sua filha. Não desliga e não fala com ninguém. Faz o pix agora mesmo ou ela não volta", en: "We have your daughter. Don't hang up and don't tell anyone. Send the Pix right now or she doesn't come back" } },
       { from: ME, text: { pt: "Vou ligar pra ela", en: "I am calling her" } },
     ],
   },
   sextorsao: {
-    kind: "chat", with: "larissa",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "4 dias", en: "4 days" }]] }, with: "larissa",
     lines: [
-      { card: "unverified", age: { pt: "4 dias", en: "4 days" } },
       { from: "larissa", text: { pt: "Tenho o print da nossa chamada. Se não pagar R$ 2.000 hoje ainda, mando pra todos os seus contatos", en: "I have a screenshot of our call. If you don't pay R$ 2,000 today, I send it to all your contacts" } },
     ],
   },
   vaquinha: {
-    kind: "chat", with: "vaquinha",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "2 dias", en: "2 days" }]] }, with: "vaquinha",
     lines: [
-      { card: "unverified", age: { pt: "2 dias", en: "2 days" } },
       { from: "vaquinha", text: { pt: "Ajude a Maria, 6 anos, cirurgia urgente. Qualquer valor salva. Chave Pix: ajudeamaria@example.com", en: "Help Maria, 6, urgent surgery. Any amount saves her. Pix key: ajudeamaria@example.com" } },
     ],
   },
@@ -482,9 +467,8 @@ export const scenes = {
     ],
   },
   "boleto-internet": {
-    kind: "chat", with: "falsacaju",
+    kind: "chat", request: { facts: [["bipe_profile_fact_created", { pt: "3 horas", en: "3 hours" }]] }, with: "falsacaju",
     lines: [
-      { card: "unverified", age: { pt: "3 horas", en: "3 hours" } },
       { from: "falsacaju", text: { pt: "CajuNet: sua internet vai ser cortada hoje. Pague a segunda via com desconto pelo pix cajunet.2via@example.com", en: "CajuNet: your internet will be cut off today. Pay the copy of your bill at a discount by Pix to cajunet.2via@example.com" } },
     ],
   },
@@ -577,9 +561,10 @@ export const scenes = {
   // pix-check: the seller's code with one letter of the key changed, so the CRC no longer matches.
   // The result comes from pixCheck() in bipe-shared, the same as the app.
   "conferir-pix": {
-    kind: "pixCheck", from: "rafa",
+    // The seller is Lucas, but the code pays "PAGAMENTOS JP LTDA": the check shows the name written in the code.
+    kind: "pixCheck", from: "lucas",
     text: { pt: "Segue o Pix da bike, copia e cola", en: "Here is the Pix code for the bike, copy and paste" },
-    code: "00020126440014br.gov.bcb.pix0122rafa.blkes@example.com5204000053039865406850.005802BR5915RAFAEL OLIVEIRA6014BELO HORIZONTE62070503***63044B2D",
+    code: "00020126470014br.gov.bcb.pix0125pagamentos.jp@example.com5204000053039865406850.005802BR5918PAGAMENTOS JP LTDA6009SAO PAULO62070503***6304568B",
   },
   // Calls (ADR 0186): the call line in the timeline after a video call.
   chamada: {
@@ -602,9 +587,8 @@ export const scenes = {
   },
   // The scam check reads the transcript of an incoming voice message, and the app keeps the audio (ADR 0164).
   "audio-golpe": {
-    kind: "chat", with: "golpista",
+    kind: "chat", request: { photoMatch: "Mãe", facts: [["bipe_profile_fact_created", { pt: "2 dias", en: "2 days" }]] }, with: "golpista",
     lines: [
-      { card: "unverified", age: { pt: "2 dias", en: "2 days" } },
       { from: "golpista", voice: "0:24", transcript: { pt: "Oi filha, troquei de número. Preciso pagar um boleto hoje ainda, me faz um Pix que amanhã te devolvo", en: "Hi sweetie, I changed my number. I need to pay a bill today, send me a Pix and I will pay you back tomorrow" } },
       { card: "app", key: "bipe_voice_kept_scam" },
     ],
@@ -620,20 +604,16 @@ export const scenes = {
   },
   // Photo match (ADR 0049): a stranger uses the photo of someone in your chats.
   "foto-copiada": {
-    kind: "chat", with: "golpista",
+    kind: "chat", request: { photoMatch: "Mãe", facts: [["bipe_profile_fact_created", { pt: "2 dias", en: "2 days" }]] }, with: "golpista",
     lines: [
-      { card: "alert", level: "caution", key: "bipe_warning_photo_match", args: ["Mãe"] },
-      { card: "unverified", age: { pt: "2 dias", en: "2 days" } },
       { from: "golpista", text: { pt: "Oi filha, troquei de número. Essa é minha conta nova aqui", en: "Hi sweetie, I changed my number. This is my new account" } },
     ],
   },
   // Theft mark (ADR 0044, ADR 0051): a guardian marked the account as stolen.
   roubo: {
-    kind: "chat", with: "fernanda", trust: "suspended",
+    kind: "chat", with: "fernanda", footer: "theft",
     lines: [
-      { card: "alert", level: "danger", title: "bipe_theft_banner_title", key: "bipe_theft_banner_body", args: ["Fernanda"] },
-      { from: "fernanda", text: { pt: "Oi! Tô sem acesso ao banco, me faz um Pix de 300 que te devolvo amanhã", en: "Hi! I can't get into my bank. Send me 300 by Pix and I will pay you back tomorrow" } },
-      { card: "alert", level: "caution", key: "bipe_theft_message_marker" },
+      { from: "fernanda", text: { pt: "Oi! Tô sem acesso ao banco, me faz um Pix de 300 que te devolvo amanhã", en: "Hi! I can't get into my bank. Send me 300 by Pix and I will pay you back tomorrow" }, stolen: true },
     ],
   },
   guardioes: { kind: "guardians", guardians: ["joana", "rafa"], guarding: ["joana"] },
@@ -686,7 +666,8 @@ export const pixExamples: PixExample[] = [
 export const SCAM_REEL: SceneId[] = ["numero-novo", "falso-suporte", "renda-extra", "falso-pastor", "escola"];
 
 /** Scenes in the trust-levels picker, in order. Labels are chrome copy: chrome[lang].scenes. */
-export const TRUST_LEVEL_SCENES: SceneId[] = ["verificado", "pessoalmente", "numero-novo", "falso-suporte", "renda-extra", "nome-diferente", "aparelho-novo", "de-fora", "instituicao", "mae", "conversas", "perfil"];
+/** Identity states only (scams have their own reel, the chat list its own figure). */
+export const TRUST_LEVEL_SCENES: SceneId[] = ["verificado", "numero-novo", "nome-diferente", "mae", "aparelho-novo", "de-fora", "instituicao"];
 
 /**
  * /empresas/ minis (src/sim/BusinessMinis.tsx): sample data for the company inbox, the API request and how a
@@ -786,8 +767,8 @@ export const agendaDemo = {
     { agenda: 1, start: 15, minutes: 60, service: 0, who: "duda" },
     { agenda: 0, start: 14, minutes: 90, service: 1, who: "gabi", fresh: true },
   ] satisfies AgendaBooking[],
-  /** A block the owner adds with a long press (an override on one agenda). */
-  block: { agenda: 1, start: 12, minutes: 60, label: { pt: "Almoço", en: "Lunch" } },
+  /** An Encaixe: the owner adds a walk-in from the ⋯ menu. */
+  walkIn: { agenda: 1, start: 12, minutes: 30, service: 2, who: "leo" } satisfies AgendaBooking,
 };
 
 /**

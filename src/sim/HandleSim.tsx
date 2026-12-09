@@ -26,11 +26,8 @@ function Result({ lang, handle }: { lang: Lang; handle: string }) {
   if (!handle) return null;
   const r = checkHandle(lang, handle);
   if (r.ok) return <TrustCard level="verified" title={t(lang, "bipe_handle_available")}><span className="mono">bipe.chat/@{handle}</span></TrustCard>;
-  return (
-    <TrustCard level="caution" icon="warning" title={r.message}>
-      {r.sameAs && r.sameAs !== handle && <>{chrome[lang].handleSame} <span className="mono">@{r.sameAs}</span></>}
-    </TrustCard>
-  );
+  // The app shows only the rule's message ("Alguém já usa este @"), never which account it matched.
+  return <TrustCard level="caution" icon="warning" title={r.message} />;
 }
 
 // Handles typed one after another, each checked live by the reference logic: the same name with

@@ -4,10 +4,12 @@ import { CompanySeal, Mark, Seal } from "../components/brand";
 import { chrome } from "../copy";
 import { Icon, ScamWarningCard, TrustCard } from "../components/ui";
 import { Bubble, Phone, PhonePalette, runs, TabBar } from "../components/phone";
+import { useClock } from "../components/clock";
 import { appPalettes, reg, scamWarningKind, t, type Lang } from "../shared";
 import { ME, REAL_VS_FAKE, scenes, text, TRUST_LEVEL_SCENES, type InboxRow, type Line, type Scene, type SceneId } from "./scenes";
 import { PixCard } from "./PixCard";
-import { AccountSwitcher, TeamList, AppLockScreen, CallLine, ChargeCard, Contacts, Guardians, JoinCard, LocationBody, Lookup, PauseCard, PollCard, ReadOnlyBar, Requests, Scan, SettingsList, StickerPicker, VerifyPix, VoiceBody } from "./SceneParts";
+import { AccountSwitcher, TeamList, AppLockScreen, CallLine, ChargeCard, Contacts, Guardians, IdentityChangeBar, JoinCard, LocationBody, Lookup, PauseLeft, PollCard, ReadOnlyBar, RequestScreen, Requests, Scan, SettingsList, StickerPicker, TheftBar, TheftMarker, VerifyGovbr, VerifyPix, VoiceBody } from "./SceneParts";
+import scamPatterns from "@shared/registries/scam-patterns.json";
 import settingsJson from "@shared/registries/settings.json";
 import { Stage } from "./Stage";
 import { AgendaDay, AgendaReminder, BookFlow } from "./AgendaParts";
@@ -26,18 +28,7 @@ export function TrustMark({ lang, trust, size = 14 }: { lang: Lang; trust: Trust
   return null;
 }
 
-function subline(lang: Lang, e: CastEntry, trust: Trust) {
-  const c = chrome[lang];
-  if (e.kind === "group") return c.people(e.members ?? 0);
-  if (trust === "pix" || trust === "govbr") return t(lang, "bipe_badge_verified_name", e.name ?? "");
-  if (trust === "contact") return t(lang, "bipe_badge_verified_contact");
-  if (trust === "institution") return `${t(lang, "bipe_badge_institution")} · CNPJ ${e.cnpj}`;
-  if (trust === "company") return `${t(lang, "bipe_badge_company")} · CNPJ ${e.cnpj}`;
-  if (trust === "suspended") return <span className="caution-text">{t(lang, "bipe_badge_suspended")}</span>;
-  if (trust === "bot" && e.owner) return c.sim.bot.of(label(who(e.owner)));
-  return e.handle ? `@${e.handle}` : "";
-}
-
+/** The chat header as the app draws it (ChatTimelineView chatTitle): avatar, name and seal, no second line. */
 export function ChatHead({ lang, id, savedAs, trust }: { lang: Lang; id: string; savedAs?: string; trust: Trust }) {
   const e = who(id);
   return (
@@ -45,52 +36,23 @@ export function ChatHead({ lang, id, savedAs, trust }: { lang: Lang; id: string;
       <Avatar id={id} size={32} savedAs={savedAs} />
       <div className="who">
         <div className="name">{label(e, savedAs)} <TrustMark lang={lang} trust={trust} size={16} /></div>
-        <div className="sub">{subline(lang, e, trust)}</div>
       </div>
     </>
   );
 }
 
-function Card({ lang, line, partner, savedAs, beat }: { lang: Lang; line: Exclude<Line, { from: string }>; partner: CastEntry; savedAs?: string; beat: number }) {
-  const name = partner.name ?? "";
+function Card({ lang, line, partner, beat }: { lang: Lang; line: Exclude<Line, { from: string }>; partner: CastEntry; beat: number }) {
   switch (line.card) {
-    case "unverified":
-      return <TrustCard level="neutral" title={t(lang, "bipe_banner_unverified_title")}>{t(lang, "bipe_banner_unverified_body", text(line.age, lang))}</TrustCard>;
-    case "external":
-      return <TrustCard level="neutral" icon="globe">{t(lang, "bipe_banner_external")}</TrustCard>;
-    case "securityChange":
-      return <TrustCard level="caution" icon="shield">{t(lang, "bipe_banner_security_change")}</TrustCard>;
-    case "suspended":
-      return <TrustCard level="caution" icon="shield" title={t(lang, "bipe_badge_suspended")}>{t(lang, "bipe_badge_suspended_body")}</TrustCard>;
-    case "mismatch":
-      return <TrustCard level="danger" icon="warning" title={t(lang, "bipe_warning_name_mismatch", name)} />;
-    case "nickname":
-      return (
-        <TrustCard level="caution" title={t(lang, "bipe_warning_nickname_confirm_title")}>
-          {t(lang, "bipe_warning_nickname_confirm_body", savedAs ?? "", name)}
-          <div className="buttons">
-            <span>{t(lang, "bipe_action_nickname_confirm_yes")}</span>
-            <span>{t(lang, "bipe_action_nickname_confirm_unsure")}</span>
-          </div>
-        </TrustCard>
-      );
     case "pix":
-      return <PixCard lang={lang} from={partner.id} amount={line.amount} description={line.description} pause={line.pause} />;
+      return <PixCard lang={lang} from={partner.id} amount={line.amount} description={line.description} />;
     case "notice":
-      return (
-        <div className="notice">
-          <div className="notice-band"><Seal size={12} label={t(lang, "bipe_badge_institution")} /> {chrome[lang].automated}</div>
-          <p>{text(line.text, lang)}</p>
-        </div>
-      );
-    case "pause":
-      return <PauseCard lang={lang} seconds={line.seconds} />;
+      return <NoticeCard lang={lang} from={partner} body={text(line.text, lang)} />;
     case "app":
       return <TrustCard level="neutral" icon="check">{t(lang, line.key, ...(line.args ?? []))}</TrustCard>;
     case "charge":
       return <ChargeCard lang={lang} from={partner} amount={line.amount} description={text(line.description, lang)} paid={line.paidAt !== undefined && beat >= line.paidAt} />;
     case "poll":
-      return <PollCard lang={lang} line={line} />;
+      return <PollCard lang={lang} line={line} from={partner} />;
     case "join":
       return <JoinCard lang={lang} id={line.person} />;
     case "bot":
@@ -102,6 +64,29 @@ function Card({ lang, line, partner, savedAs, beat }: { lang: Lang; line: Exclud
   }
 }
 
+const PAUSE_KINDS: string[] = scamPatterns.moneyPauseKinds;
+
+/**
+ * Official notice (iOS NoticeCard): only an institution-level seal gets it, and then every text message from that
+ * account is a notice. A company-level seal gets ordinary bubbles.
+ */
+function NoticeCard({ lang, from, body }: { lang: Lang; from: CastEntry; body: string }) {
+  const time = useClock(lang);
+  return (
+    <div className="notice">
+      <div className="notice-head">
+        <Seal size={20} label={t(lang, "bipe_badge_institution")} />
+        <div><strong>{from.name}</strong><span>{t(lang, "bipe_notice_level")}</span></div>
+      </div>
+      <span className="notice-label">{t(lang, "bipe_notice_label")}</span>
+      <p>{body}</p>
+      <hr />
+      <span className="notice-safety">{t(lang, "bipe_notice_safety")}</span>
+      <time className="notice-time" data-clock={lang}>{time}</time>
+    </div>
+  );
+}
+
 function ChatBody({ lang, scene, beat }: { lang: Lang; scene: Extract<Scene, { kind: "chat" }>; beat: number }) {
   const partner = who(scene.with);
   const group = partner.kind === "group";
@@ -110,7 +95,11 @@ function ChatBody({ lang, scene, beat }: { lang: Lang; scene: Extract<Scene, { k
   return (
     <>
       {lines.map((line, i) => {
-        if (!("from" in line)) return <div className="msg card-item" key={i}><Card lang={lang} line={line} partner={partner} savedAs={scene.savedAs} beat={beat} /></div>;
+        const institution = partner.trust === "institution";
+        // A company sends ordinary bubbles; an institution's every text message is a notice.
+        if ("card" in line && line.card === "notice" && !institution) return <div className="msg" key={i}><Bubble lang={lang} run="single">{text(line.text, lang)}</Bubble></div>;
+        if ("from" in line && "text" in line && institution && line.from === partner.id) return <div className="msg card-item" key={i}><NoticeCard lang={lang} from={partner} body={text(line.text, lang)} /></div>;
+        if (!("from" in line)) return <div className="msg card-item" key={i}><Card lang={lang} line={line} partner={partner} beat={beat} /></div>;
         if ("sticker" in line) return <div className="msg" key={i}><div className={`bubble-row ${line.from === ME ? "out" : "in"} single`}><span className="sticker-art big s1">{line.sticker}</span></div></div>;
         const body = "voice" in line ? <VoiceBody lang={lang} length={line.voice} transcript={text(line.transcript, lang)} />
           : "location" in line ? <LocationBody lang={lang} place={text(line.location, lang)} until={line.until} />
@@ -122,8 +111,9 @@ function ChatBody({ lang, scene, beat }: { lang: Lang; scene: Extract<Scene, { k
         const sender = who(line.from);
         return (
           <div className="msg" key={i}>
-            <Bubble lang={lang} run={run[i]} sender={group ? sender.id : undefined} savedAs={scene.names?.[sender.id]} mark={<TrustMark lang={lang} trust={sender.trust} size={14} />}>{body}</Bubble>
-            {kind && <ScamWarningCard lang={lang} kind={kind} />}
+            <Bubble lang={lang} run={run[i]} sender={group ? sender.id : undefined} savedAs={scene.names?.[sender.id]} mark={<TrustMark lang={lang} trust={sender.trust} size={14} />}
+              warning={kind && <ScamWarningCard lang={lang} kind={kind}>{PAUSE_KINDS.includes(kind) && <PauseLeft lang={lang} seconds={scamPatterns.moneyPauseSeconds} />}</ScamWarningCard>}>{body}</Bubble>
+            {"stolen" in line && line.stolen && <TheftMarker lang={lang} />}
           </div>
         );
       })}
@@ -178,7 +168,7 @@ function TrustProfile({ lang, me, done, beat }: { lang: Lang; me: string; done: 
             <strong>{t(lang, title)}</strong>
             <div className="sub">{t(lang, body)}</div>
           </div>
-          {i >= done && <span className="soon">{t(lang, "bipe_trust_coming_soon")}</span>}
+          {i >= done && (title === "bipe_trust_step_email" || title === "bipe_trust_step_pix") && <span className="soon">{t(lang, "bipe_trust_coming_soon")}</span>}
         </div>
       ))}
       <p className="sub">{t(lang, "bipe_trust_footer")}</p>
@@ -188,10 +178,10 @@ function TrustProfile({ lang, me, done, beat }: { lang: Lang; me: string; done: 
 
 export function sceneSteps(s: Scene): number {
   switch (s.kind) {
-    case "chat": return s.lines.length;
-    case "inbox": return s.rows.length + (s.requests ? 1 : 0);
+    case "chat": return s.lines.length + (s.request ? 1 : 0);
+    case "inbox": return s.rows.length + (s.requests ? 1 : 0) + (s.open ? 1 : 0);
     case "lookup": return s.typed.length;
-    case "scan": case "verifyPix": return 3;
+    case "scan": case "verifyPix": case "verifyGovbr": return 3;
     case "contacts": return s.found.length + 1;
     case "trustProfile": return 1;
     case "book": return 6;
@@ -231,6 +221,9 @@ function SceneBody({ lang, id, beat = Infinity }: { lang: Lang; id: SceneId; bea
   switch (scene.kind) {
     case "inbox": {
       const offset = scene.requests ? 1 : 0;
+      if (scene.open && scene.requests && beat > scene.rows.length + offset) {
+        return <Phone lang={lang} layout="form" head={t(lang, "bipe_requests_title")}><RequestScreen lang={lang} id={scene.requests[0].with} request={scene.open} /></Phone>;
+      }
       return (
         <Phone lang={lang} layout="list" head={t(lang, "bipe_tab_chats")} footer={<TabBar lang={lang} active="chats" />}>
           {scene.requests && beat >= 1 && <Requests lang={lang} rows={scene.requests} />}
@@ -245,7 +238,7 @@ function SceneBody({ lang, id, beat = Infinity }: { lang: Lang; id: SceneId; bea
         </Phone>
       );
     case "lookup":
-      return <Phone lang={lang} layout="form" head={sim.newChat}><Lookup lang={lang} typed={scene.typed} beat={beat} /></Phone>;
+      return <Phone lang={lang} layout="form" head={t(lang, "bipe_settings_handle")}><Lookup lang={lang} typed={scene.typed} beat={beat} /></Phone>;
     case "scan":
       if (beat >= 3) {
         const e = who(scene.with);
@@ -256,6 +249,8 @@ function SceneBody({ lang, id, beat = Infinity }: { lang: Lang; id: SceneId; bea
         );
       }
       return <Phone lang={lang} layout="form" head={sim.scanTitle}><Scan lang={lang} id={scene.with} beat={beat} /></Phone>;
+    case "verifyGovbr":
+      return <Phone lang={lang} layout="form" head={t(lang, "bipe_govbr_title")}><VerifyGovbr lang={lang} me={scene.me} beat={beat} /></Phone>;
     case "verifyPix":
       return <Phone lang={lang} layout="form" head={t(lang, "bipe_trust_title")}><VerifyPix lang={lang} me={scene.me} beat={beat} /></Phone>;
     case "contacts":
@@ -289,15 +284,22 @@ function SceneBody({ lang, id, beat = Infinity }: { lang: Lang; id: SceneId; bea
     case "accounts":
       return <Phone lang={lang} layout="form" head={t(lang, "bipe_app_account_switcher_title")} footer={<TabBar lang={lang} active="you" />}><AccountSwitcher lang={lang} ids={scene.ids} beat={beat} /></Phone>;
     case "team":
-      return <Phone lang={lang} layout="form" head={t(lang, "bipe_team_title")} footer={<TabBar lang={lang} active="you" />}><TeamList lang={lang} attendants={scene.attendants} beat={beat} /></Phone>;
+      return <Phone lang={lang} layout="form" head={t(lang, "bipe_team_title")} footer={<TabBar lang={lang} active="work" company />}><TeamList lang={lang} attendants={scene.attendants} beat={beat} /></Phone>;
     case "guardians":
       return <Phone lang={lang} layout="form" head={t(lang, "bipe_theft_title")}><Guardians lang={lang} guardians={scene.guardians} guarding={scene.guarding} beat={beat} /></Phone>;
     case "chat": {
+      // A scene with a request opens on the request screen (beat 1), then the chat after Aceitar.
+      if (scene.request && beat <= 1) {
+        return <Phone lang={lang} layout="form" head={t(lang, "bipe_requests_title")}><RequestScreen lang={lang} id={scene.with} savedAs={scene.savedAs} request={scene.request} /></Phone>;
+      }
+      const shown = scene.request ? beat - 1 : beat;
       const trust = scene.trust ?? who(scene.with).trust;
-      const footer = scene.footer === "readOnly" ? <ReadOnlyBar lang={lang} /> : scene.footer === "stickers" ? <StickerPicker lang={lang} /> : undefined;
+      const first = label(who(scene.with), scene.savedAs);
+      const footer = scene.footer === "readOnly" ? <ReadOnlyBar lang={lang} /> : scene.footer === "stickers" ? <StickerPicker lang={lang} />
+        : scene.footer === "identityChange" ? <IdentityChangeBar lang={lang} name={first} /> : scene.footer === "theft" ? <TheftBar lang={lang} name={first} /> : undefined;
       return (
-        <Phone lang={lang} head={<ChatHead lang={lang} id={scene.with} savedAs={scene.savedAs} trust={trust} />} footer={footer}>
-          <ChatBody lang={lang} scene={scene} beat={beat} />
+        <Phone lang={lang} head={<ChatHead lang={lang} id={scene.with} savedAs={scene.savedAs} trust={trust} />} footer={footer} composer={scene.footer === "identityChange" || scene.footer === "theft"}>
+          <ChatBody lang={lang} scene={scene} beat={shown} />
         </Phone>
       );
     }

@@ -1,8 +1,6 @@
 import { TrustCard } from "../components/ui";
-import { Bubble, Phone } from "../components/phone";
-import { chrome } from "../copy";
-import { normalize, reg, scamWarningKind, t, type Lang } from "../shared";
-import { ScamWarningCard } from "../components/ui";
+import { Phone } from "../components/phone";
+import { normalize, reg, t, type Lang } from "../shared";
 import { Stage } from "./Stage";
 
 /** The reserved-name category of a display name after normalisation and homoglyph folding, or null. */
@@ -12,53 +10,28 @@ export function reservedCategory(name: string): string | null {
   return null;
 }
 
-// Display names an impostor might pick, played one after another. The reserved-name result is
-// computed live by the reference logic. "Itаú" uses a Cyrillic "а"; "Bradesc0" ends in a zero.
+// Display names an impostor tries in Seu perfil (spec profile-edit), one after another. The reserved-name
+// result is computed live by the reference logic. "Itаú" uses a Cyrillic "а"; "Bradesc0" ends in a zero.
 // The last one is an ordinary name, so the demo also shows that normal names pass.
-const NAMES: { name: string; text: string }[] = [
-  { name: "Itаú", text: "Sua conta foi bloqueada. Confirme seus dados." },
-  { name: "Bradesc0", text: "Seu cartão foi clonado. Responda pra cancelar a compra." },
-  { name: "gov.br", text: "Você tem um valor a receber. Confirme seu CPF pra liberar." },
-  { name: "Caixa Econômica Federal", text: "Seu FGTS está disponível pra saque." },
-  { name: "Ana Souza", text: "Oi! Sou a Ana, da aula de yoga" },
-];
-const TIMELINE = NAMES.flatMap((n, i) => (reservedCategory(n.name) ? [{ i, b: 1 }, { i, b: 2 }] : [{ i, b: 1 }]));
-const hold = (beat: number) => {
-  const at = TIMELINE[beat - 1];
-  const last = at && TIMELINE[beat]?.i !== at.i;
-  return beat === 0 ? 700 : last ? 3600 : 1800;
-};
+const NAMES = ["Itаú", "Bradesc0", "gov.br", "Caixa Econômica Federal", "Ana Souza"];
+const hold = (beat: number) => (beat === 0 ? 700 : beat >= NAMES.length ? 4200 : 2000);
 
 export function IdentitySim({ lang, caption }: { lang: Lang; caption: string }) {
   return (
-    <Stage lang={lang} caption={caption} steps={TIMELINE.length} holdMs={hold}>
+    <Stage lang={lang} caption={caption} steps={NAMES.length} holdMs={hold}>
       {(beat) => {
-        const at = beat === 0 ? { i: 0, b: 0 } : TIMELINE[Math.min(beat, TIMELINE.length) - 1];
-        const { name, text } = NAMES[at.i];
-        const reserved = reservedCategory(name);
-        const kind = scamWarningKind(text, reg);
+        const name = NAMES[Math.max(0, Math.min(beat, NAMES.length) - 1)];
+        const reserved = beat > 0 && reservedCategory(name);
         return (
-          <Phone
-            lang={lang}
-            head={<>
-              <div className="avatar d4" style={{ width: 32, height: 32, fontSize: 18 }}>{name.charAt(0).toUpperCase()}</div>
-              <div className="who">
-                <div className="name">{name}</div>
-                <div className="sub">{chrome[lang].notInContacts}</div>
-              </div>
-            </>}
-          >
-            {at.b >= 1 && (
-              <div className="msg" key={at.i}>
-                <Bubble lang={lang}>{text}</Bubble>
-                {kind && <ScamWarningCard lang={lang} kind={kind} />}
-              </div>
-            )}
-            {at.b >= 2 && reserved && (
-              <div className="msg card-item">
-                <TrustCard level="danger" icon="warning" title={t(lang, "bipe_warning_reserved_name")} />
-              </div>
-            )}
+          <Phone lang={lang} layout="form" head={t(lang, "bipe_settings_profile")}>
+            <p className="small muted handle-footer">{t(lang, "bipe_profile_display_name")}</p>
+            <div className="handle-field">{beat === 0 ? "" : name}</div>
+            <div className="msg" key={beat}>
+              {beat > 0 && (reserved
+                ? <TrustCard level="caution" icon="warning" title={t(lang, "bipe_app_profile_name_reserved")} />
+                : <span className="save-pill">{t(lang, "bipe_app_save")}</span>)}
+            </div>
+            <p className="small muted handle-footer">{t(lang, "bipe_profile_display_name_footer")}</p>
           </Phone>
         );
       }}

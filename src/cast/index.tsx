@@ -51,9 +51,10 @@ export function matrixId(e: CastEntry) {
 }
 
 /** Mirrors AvatarView (bipe-app): photo, else the first letter in açaí ink on the açaí wash. */
-export function Avatar({ id, size = 34, savedAs }: { id: string; size?: number; savedAs?: string }) {
+export function Avatar({ id, size = 34, savedAs, photo = true }: { id: string; size?: number; savedAs?: string; photo?: boolean }) {
   const e = who(id);
-  const src = photoUrl(e);
+  // photo false: the app's hidePhotos (on by default for requests) shows the initial only.
+  const src = photo ? photoUrl(e) : undefined;
   const style = { width: size, height: size, fontSize: size * 0.5625 };
   // ADR 0120: the shape follows the verified state. Only a CNPJ-verified institution or company is a rounded square.
   const shape = e.trust === "institution" || e.trust === "company" ? " org" : "";

@@ -1,6 +1,6 @@
 # Domínios
 
-Os dados ficam no Brasil, e o endereço do serviço também. O Bipe usa dois domínios, cada um com uma função: o `bipe.net.br` roda o serviço, o `bipe.chat` leva os links que as pessoas compartilham.
+O Bipe usa dois domínios, cada um com uma função: o `bipe.net.br` roda o serviço, o `bipe.chat` leva os links que as pessoas compartilham. O endereço do serviço é brasileiro, como os servidores.
 
 ## Os dois domínios
 
