@@ -1,6 +1,6 @@
 # Domains
 
-The data stays in Brazil, and so does the address of the service. Bipe uses two domains with two jobs: `bipe.net.br` runs the service, `bipe.chat` carries the links that people share.
+Bipe uses two domains with two jobs: `bipe.net.br` runs the service, `bipe.chat` carries the links that people share. The service address is Brazilian, like the servers.
 
 ## The two domains
 
