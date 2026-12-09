@@ -1,10 +1,10 @@
 import { STAFF_CONSOLE, staffPath } from "./admin/staff-pages";
 import type { ReactNode } from "react";
 import { chrome } from "./copy";
-import { accessibilityRegister, compare, dataRegister, distribution, privacyRegister, product, publicRepos, t as str, type Lang } from "./shared";
+import { accessibilityRegister, dataRegister, distribution, privacyRegister, product, publicRepos, t as str, type Lang } from "./shared";
 import { Island } from "./island-registry";
 import { identityTentpoles, type Section } from "./nav";
-import { paths } from "./paths";
+import { FEATURE_PAGES, paths } from "./paths";
 import { ScamsPage, ScamTypePage, scams, scamsJsonLd } from "./pages/ScamsPage";
 import { LegalPage, legal, legalTitle, lgpdMarkdown } from "./pages/LegalPage";
 import { DocsPage, docs, docLede, docTitle } from "./pages/DocsPage";
@@ -12,7 +12,7 @@ import { WhoCanReadPage, whoCanReadMarkdown } from "./pages/PrivacyPage";
 import { AccessibilityPage, accessibilityMarkdown } from "./pages/AccessibilityPage";
 import { VersionsPage, versionsMarkdown } from "./pages/VersionsPage";
 import { ParityPage, parityMarkdown } from "./pages/ParityPage";
-import { AboutPage, HelpPage, BrandKitPage, BusinessPage, PricingPage, OrganisationsPage, OrganisationAudiencePage, CastPage, CompareAppPage, ComparePage, AudiencePage, AudiencesPage, DownloadPage, FeaturePage, FeaturesPage, HomePage, TechnologyPage, TentpolePage } from "./pages";
+import { AboutPage, HelpPage, BrandKitPage, PricingPage, OrganisationsPage, CastPage, DownloadPage, FeaturePage, HomePage, TechnologyPage, TentpolePage, WithWhatsAppPage } from "./pages";
 
 export type Route = {
   path: string;
@@ -54,37 +54,29 @@ export const routes: Route[] = (["pt", "en"] as Lang[]).flatMap((lang): Route[] 
   },
   ...product.tentpoles.map((tp): Route => ({
     path: paths.tentpole(lang, tp), alt: paths.tentpole(other(lang), tp), lang,
-    section: identityTentpoles.includes(tp.id) ? "trust" : "features",
+    section: identityTentpoles.includes(tp.id) ? "trust" : "calm",
     title: `${tp[lang].name} · Bipe`, description: tp[lang].summary,
     body: () => <TentpolePage lang={lang} tp={tp} />,
   })),
   {
-    path: paths.features(lang), alt: paths.features(other(lang)), lang, section: "features",
-    title: `${chrome[lang].allFeatures} · Bipe`, description: product.featuresHub[lang].lede,
-    body: () => <FeaturesPage lang={lang} />,
-  },
-  {
-    path: paths.parity(lang), alt: paths.parity(other(lang)), lang, section: "features",
+    path: paths.parity(lang), alt: paths.parity(other(lang)), lang,
     title: `${chrome[lang].parity.title} · Bipe`, description: chrome[lang].parity.lede,
     markdown: parityMarkdown(lang),
     body: () => <ParityPage lang={lang} />,
   },
-  ...product.features.map((f): Route => ({
-    path: paths.feature(lang, f), alt: paths.feature(other(lang), f), lang, section: "features",
+  {
+    path: paths.withWhatsApp(lang), alt: paths.withWhatsApp(other(lang)), lang, section: "withWhatsApp",
+    title: `${product.withWhatsApp[lang].title.replace(/\.$/, "")} · Bipe`, description: product.withWhatsApp[lang].lede,
+    crumb: product.withWhatsApp[lang].nav,
+    body: () => <WithWhatsAppPage lang={lang} />,
+  },
+  // Only the features in FEATURE_PAGES keep a page; the rest are sections of their host page (src/retired.ts).
+  ...product.features.filter((f) => FEATURE_PAGES.includes(f.id)).map((f): Route => ({
+    path: paths.featurePage(lang, f), alt: paths.featurePage(other(lang), f), lang, section: product.tentpoles.find((t) => t.features.includes(f.id))?.id === "calm" ? "calm" : "trust",
     // The hub name in the title keeps a feature apart from a tentpole of the same name (Sem anúncio).
     title: `${f[lang].name} · ${chrome[lang].features} · Bipe`, description: f[lang].body,
     crumb: f[lang].name, og: { title: f[lang].name },
     body: () => <FeaturePage lang={lang} f={f} />,
-  })),
-  {
-    path: paths.audiences(lang), alt: paths.audiences(other(lang)), lang,
-    title: `${product.audiencesHub[lang].title} · Bipe`, description: product.audiencesHub[lang].lede,
-    body: () => <AudiencesPage lang={lang} />,
-  },
-  ...product.audiences.map((a): Route => ({
-    path: paths.audience(lang, a), alt: paths.audience(other(lang), a), lang,
-    title: a[lang].title, description: a[lang].lede, crumb: a[lang].name,
-    body: () => <AudiencePage lang={lang} a={a} />,
   })),
   {
     path: paths.download(lang), alt: paths.download(other(lang)), lang, section: "download",
@@ -92,41 +84,21 @@ export const routes: Route[] = (["pt", "en"] as Lang[]).flatMap((lang): Route[] 
     body: () => <DownloadPage lang={lang} />,
   },
   {
-    path: paths.business(lang), alt: paths.business(other(lang)), lang, section: "business",
-    title: `${product.business[lang].nav} · Bipe`, description: product.business[lang].lede,
-    body: () => <BusinessPage lang={lang} />,
-  },
-  {
-    path: paths.pricing(lang), alt: paths.pricing(other(lang)), lang, section: "business",
+    path: paths.pricing(lang), alt: paths.pricing(other(lang)), lang, section: "organisations",
     title: `${product.pricing[lang].nav} · Bipe`, description: product.pricing[lang].lede,
     body: () => <PricingPage lang={lang} />,
   },
   {
-    path: paths.organisations(lang), alt: paths.organisations(other(lang)), lang, section: "about",
+    path: paths.organisations(lang), alt: paths.organisations(other(lang)), lang, section: "organisations",
     title: `${product.organisations[lang].nav} · Bipe`, description: product.organisations[lang].lede,
     og: { title: product.organisations[lang].card.title, description: product.organisations[lang].card.line },
     body: () => <OrganisationsPage lang={lang} />,
   },
-  ...product.organisationAudiences.map((a): Route => ({
-    path: paths.organisationAudience(lang, a), alt: paths.organisationAudience(other(lang), a), lang, section: "about",
-    title: `${a[lang].title} · Bipe`, description: a[lang].lede, crumb: a[lang].name, og: { title: a[lang].headline },
-    body: () => <OrganisationAudiencePage lang={lang} a={a} />,
-  })),
   {
     path: paths.technology(lang), alt: paths.technology(other(lang)), lang,
     title: `${product.technical[lang].nav} · Bipe`, description: product.technical[lang].lede,
     body: () => <TechnologyPage lang={lang} />,
   },
-  {
-    path: paths.compare(lang), alt: paths.compare(other(lang)), lang, section: "compare",
-    title: `${compare[lang].title} · Bipe`, description: compare[lang].description,
-    body: () => <ComparePage lang={lang} />,
-  },
-  ...compare.apps.map((app): Route => ({
-    path: paths.compareApp(lang, app), alt: paths.compareApp(other(lang), app), lang, section: "compare", crumb: app.name,
-    title: `${app[lang].title} · Bipe`, description: app[lang].lede,
-    body: () => <CompareAppPage lang={lang} app={app} />,
-  })),
   {
     path: paths.scams(lang), alt: paths.scams(other(lang)), lang, section: "trust",
     title: `${scams[lang].title} · Bipe`, description: scams[lang].lede,
@@ -273,7 +245,7 @@ export const routes: Route[] = (["pt", "en"] as Lang[]).flatMap((lang): Route[] 
       pages: routes.filter((r) => !r.noindex).map((r) => ({ path: r.path, title: r.title.replace(/^Bipe · /, "").replace(/ · Bipe$/, "") })),
       start: [
         { path: paths.home(lang), title: chrome[lang].notFound.home },
-        { path: paths.features(lang), title: chrome[lang].allFeatures },
+        { path: paths.tentpole(lang, product.tentpoles[0]), title: product.tentpoles[0][lang].name },
         { path: paths.download(lang), title: chrome[lang].downloadTitle },
         { path: paths.docs(lang), title: chrome[lang].docs },
       ],

@@ -5,14 +5,15 @@ import { paths } from "./paths";
 import { ogImageName, routes, type Route } from "./routes";
 import { chrome, surfaceStatus } from "./copy";
 import { breadcrumbs, footerGroups } from "./nav";
-import { codeLinks, compare, distribution, product, publicRepos, t as tr, type Lang } from "./shared";
-import { bipeOn, tierPrice } from "./pages";
+import { codeLinks, distribution, product, publicRepos, t as tr, type Lang } from "./shared";
+import { tierPrice } from "./pages";
+import { retiredRedirects } from "./retired";
 import brandAssets from "./components/brand-assets.json";
 
 export { routes, ogImageName };
 export { analyticsTags } from "./analytics";
 export { storeSets } from "./store";
-export const redirects = Object.fromEntries(Object.entries(product.redirects).filter(([k]) => k.startsWith("/")));
+export const redirects: Record<string, string> = { ...retiredRedirects(), ...Object.fromEntries(Object.entries(product.redirects).filter(([k]) => k.startsWith("/"))) };
 
 /**
  * The share card illustration: the link ticket (scripts/og.mjs) on the pages people share from the app,
@@ -67,7 +68,6 @@ export function selfTest(): void {
   const figures: [string, string][] = [
     ...product.tentpoles.flatMap((tp) => tp.demos.map((id): [string, string] => [`tentpole ${tp.id}`, id])),
     ...product.features.flatMap((f) => (f.figures ?? []).map((id): [string, string] => [`feature ${f.id}`, id])),
-    ...product.audiences.flatMap((a) => a.sections.flatMap((s) => (s.scene ? [[`audience ${a.id}`, s.scene] as [string, string]] : []))),
   ];
   for (const [where, id] of figures) if (!isFigureId(id)) throw new Error(`${where}: unknown figure ${id}`);
 }
@@ -107,21 +107,18 @@ export function renderMarkdown(route: Route): string {
   const c = chrome[lang];
   const out: string[] = [`# ${route.title}`, "", route.description, ""];
   const tp = product.tentpoles.find((t) => paths.tentpole(lang, t) === route.path);
-  const cmpApp = compare.apps.find((a) => paths.compareApp(lang, a) === route.path);
-  const feature = product.features.find((f) => paths.feature(lang, f) === route.path);
-  const audience = product.audiences.find((a) => paths.audience(lang, a) === route.path);
-  const orgAudience = product.organisationAudiences.find((a) => paths.organisationAudience(lang, a) === route.path);
+  const feature = product.features.find((f) => paths.featurePage(lang, f) === route.path);
   if (route.path === paths.home(lang)) {
     const list = (ids: string[]) => ids.map((id) => {
       const f = product.features.find((f) => f.id === id)!;
       return `- [${f[lang].name}](${abs(paths.feature(lang, f))}): ${f[lang].body}`;
     });
-    const handle = product.tentpoles.find((t) => t.id === "handle")!;
+    const handle = product.tentpoles.find((t) => t.id === "calm")!;
     out.push(...list(product.home.proof), "");
     out.push(`## ${handle[lang].title}`, "", handle[lang].summary, "", ...handle[lang].points.map((p) => `- ${p}`), "", `[${c.more}](${abs(paths.tentpole(lang, handle))})`, "");
     out.push(`## ${c.home.featuresTitle}`, "", ...list(product.home.features), "");
     const biz = product.home.business;
-    if (biz) out.push(`## ${biz[lang].title}`, "", biz[lang].line, "", ...list(biz.features), "", `[${product.business[lang].nav}](${abs(paths.business(lang))})`, "");
+    if (biz) out.push(`## ${biz[lang].title}`, "", biz[lang].line, "", ...list(biz.features), "", `[${product.organisations[lang].nav}](${abs(paths.organisations(lang))})`, "");
     out.push(`## ${product.origin[lang].title}`, "", product.origin[lang].body, "", `[${c.about}](${abs(paths.about(lang))})`, "");
     out.push(`## ${c.home.joinTitle}`, "", c.waitlist.heroLead, "", `[${c.waitlist.submit}](${abs(paths.home(lang))}#convite)`, "", `[${c.home.hasInvite}](${abs(paths.download(lang))})`, "");
   } else if (route.path === paths.download(lang)) {
@@ -131,54 +128,12 @@ export function renderMarkdown(route: Route): string {
     const h = c.help;
     const account = product.features.find((f) => f.id === "new-phone")!;
     return [...out, `${h.lede} ${abs(paths.help(lang))}`, "", h.message, "", h.safety, "", `## ${h.linksTitle}`, "", `- [${h.download}](${abs(paths.download(lang))})`, `- [${h.account}](${abs(paths.feature(lang, account))})`, `- [${h.data}](${abs(paths.lgpd(lang))})`, `- [${h.organisations}](${abs(paths.organisations(lang))})`, ""].join("\n");
-  } else if (route.path === paths.features(lang)) {
-    // Same grouping as the pages: the two sides of ADR 0047, then what sits outside them.
-    const tpLine = (t: (typeof product.tentpoles)[number]) => `- [${t[lang].title}](${abs(paths.tentpole(lang, t))}) (${c.status[t.status]}): ${t[lang].summary}`;
-    const fLine = (f: (typeof product.features)[number]) => `- [${f[lang].name}](${abs(paths.feature(lang, f))}) (iPhone: ${c.status[f.status.ios]}; Android: ${c.status[f.status.android]}): ${f[lang].body}`;
-    for (const side of product.sides) {
-      out.push(`## ${side[lang].name}`, "", side[lang].line, "");
-      for (const id of side.tentpoles) out.push(tpLine(product.tentpoles.find((t) => t.id === id)!));
-      out.push("");
-      for (const f of product.features.filter((x) => side.areas.includes(x.area))) out.push(fLine(f));
-      out.push("");
-    }
-    const sidedAreas = product.sides.flatMap((s) => s.areas);
-    out.push(`## ${c.tentpolesTitle}`, "");
-    for (const t of product.tentpoles.filter((x) => !product.sides.some((s) => s.tentpoles.includes(x.id)))) out.push(tpLine(t));
-    out.push("");
-    for (const f of product.features.filter((x) => !sidedAreas.includes(x.area))) out.push(fLine(f));
   } else if (tp) {
     out.push(...tp[lang].points.map((p) => `- ${p}`), "");
     for (const id of tp.features) {
       const f = product.features.find((x) => x.id === id);
       if (f) out.push(`- [${f[lang].name}](${abs(paths.feature(lang, f))}) (${c.status[f.status.ios]}): ${f[lang].body}`);
     }
-  } else if (route.path === paths.audiences(lang)) {
-    for (const a of product.audiences) out.push(`- [${a[lang].title}](${abs(paths.audience(lang, a))}): ${a[lang].headline}`);
-    out.push(`- [${product.business[lang].nav}](${abs(paths.business(lang))}): ${product.business[lang].title}`, "");
-  } else if (audience) {
-    const copy = audience[lang];
-    out.push(`**${copy.headline}**`, "", `(${copy.note})`, "");
-    audience.sections.forEach((s, i) => {
-      out.push(`## ${copy.sections[i].heading}`, "", copy.sections[i].body, "");
-      for (const f of s.features.map((id) => product.features.find((x) => x.id === id)!)) {
-        out.push(`- [${f[lang].name}](${abs(paths.feature(lang, f))}) (iPhone: ${c.status[f.status.ios]}; Android: ${c.status[f.status.android]}): ${f[lang].body}`);
-      }
-      out.push("");
-    });
-    out.push(`${copy.cta} ${abs(paths.help(lang))}`, "");
-  } else if (orgAudience) {
-    // Same shape as the audience branch above (10 Nov audit, bipe#1362: these twins were empty).
-    const copy = orgAudience[lang];
-    out.push(`**${copy.headline}**`, "", `(${copy.note})`, "");
-    orgAudience.sections.forEach((s, i) => {
-      out.push(`## ${copy.sections[i].heading}`, "", copy.sections[i].body, "");
-      for (const f of s.features.map((id) => product.features.find((x) => x.id === id)!)) {
-        out.push(`- [${f[lang].name}](${abs(paths.feature(lang, f))}) (iPhone: ${c.status[f.status.ios]}; Android: ${c.status[f.status.android]}): ${f[lang].body}`);
-      }
-      out.push("");
-    });
-    out.push(`## ${copy.cta}`, "", abs(paths.organisationForm(lang, orgAudience.kind, paths.organisationAudience(lang, orgAudience))), "");
   } else if (route.path === paths.brand(lang)) {
     const b = c.brand;
     out.push(`## ${b.sections.logo}`, "", ...brandAssets.assets.map((a) => `- ${b.assets[a.file]}: ${abs(`/brand/${a.file}.svg`)} (SVG), ${abs(`/brand/${a.file}.png`)} (PNG)`), "");
@@ -186,10 +141,12 @@ export function renderMarkdown(route: Route): string {
   } else if (feature) {
     out.push(surfaceStatus(lang, feature).join("; "), "", `## ${c.howItWorks}`, "", ...feature[lang].points.map((p) => `- ${p}`), "");
     for (const t of product.tentpoles.filter((x) => x.features.includes(feature.id))) out.push(`${c.partOf} [${t[lang].name}](${abs(paths.tentpole(lang, t))})`, "");
-  } else if (route.path === paths.business(lang)) {
-    out.push(`(${product.business[lang].label})`, "");
-    for (const sec of product.business[lang].sections) out.push(`## ${sec.heading}`, "", ...sec.points.map((p) => `- ${p}`), "");
-    out.push(`${product.business[lang].cta} ${abs(paths.organisations(lang))}#form`, "");
+  } else if (route.path === paths.withWhatsApp(lang)) {
+    const w = product.withWhatsApp[lang];
+    for (const sec of [w.move, w.keep]) out.push(`## ${sec.heading}`, "", ...sec.points.map((p) => `- ${p}`), "");
+    out.push(`## ${w.why.heading}`, "", w.why.body, "", `## ${w.cardsHeading}`, "");
+    for (const f of product.withWhatsApp.features.map((id) => product.features.find((x) => x.id === id)!)) out.push(`- [${f[lang].name}](${abs(paths.feature(lang, f))}): ${f[lang].body}`);
+    out.push("");
   } else if (route.path === paths.pricing(lang)) {
     const p = product.pricing[lang];
     for (const sec of [p.principles, p.why]) out.push(`## ${sec.heading}`, "", ...sec.points.map((x) => `- ${x}`), "");
@@ -224,29 +181,6 @@ export function renderMarkdown(route: Route): string {
       }
       out.push("");
     }
-  } else if (cmpApp || route.path === paths.compare(lang)) {
-    const apps = cmpApp ? [cmpApp] : compare.apps;
-    if (!cmpApp) {
-      const cc = compare[lang];
-      out.push(`## ${cc.tableTitle}`, "", `| ${cc.threatCol} | Bipe | ${apps.map((a) => a.name).join(" | ")} |`, `|---|---|${apps.map(() => "---|").join("")}`);
-      for (const t of compare.threats) {
-        out.push(`| ${t[lang].threat} | ${bipeOn(t) ? cc.levels.on : c.status.planned} | ${apps.map((a) => (a.cells[t.id] ? cc.levels[a.cells[t.id].level] : "")).join(" | ")} |`);
-      }
-      out.push("");
-      out.push(`## ${compare[lang].appsTitle}`, "", ...apps.map((a) => `- [${a.name}](${abs(paths.compareApp(lang, a))}): ${a[lang].line}`), "");
-    }
-    for (const t of compare.threats.filter((x) => !cmpApp || cmpApp.cells[x.id])) {
-      out.push(`## ${t[lang].threat}`, "");
-      for (const a of apps.filter((x) => x.cells[t.id])) out.push(`- **${a[lang].on}**: ${a.cells[t.id][lang]}`);
-      out.push(`- **${compare[lang].bipe}**: ${t[lang].bipe}`);
-      const soon = t.features.map((id) => product.features.find((x) => x.id === id)!).filter((f) => f.status.ios === "planned");
-      if (soon.length) out.push(`  - ${c.status.planned}: ${soon.map((f) => f[lang].name).join(", ")}`);
-      out.push("");
-    }
-    if (cmpApp?.[lang].ahead.length) out.push(`## ${compare[lang].aheadTitle.replace("{app}", cmpApp.name)}`, "", ...cmpApp[lang].ahead.map((x) => `- ${x}`), "");
-    out.push(`## ${compare[lang].limitTitle}`, "", compare[lang].limit, "");
-    const sources = [...new Map(apps.flatMap((a) => a.sources).map((x) => [x.url, x])).values()];
-    out.push(`## ${compare[lang].sourcesTitle}`, "", compare[lang].sourcesNote, "", ...sources.map((x) => `- [${x.name}](${x.url})`), "");
   } else if (route.path === paths.scams(lang)) {
     out.push(...scamsMarkdown(lang, abs));
   } else if (scams.types.some((t) => route.path === paths.scamType(lang, t))) {
@@ -257,6 +191,9 @@ export function renderMarkdown(route: Route): string {
   } else if (route.path === paths.organisations(lang)) {
     const o = product.organisations[lang];
     out.push(`## ${o.why.heading}`, "", ...o.why.points.map((p) => `- ${p}`), "");
+    out.push(`## ${o.who.heading}`, "", ...o.who.items.map((x) => `- **${x.name}**: ${x.line}`), "");
+    for (const sec of product.business[lang].sections.slice(1)) out.push(`## ${sec.heading}`, "", ...sec.points.map((p) => `- ${p}`), "");
+    out.push(`[${o.priceLink}](${abs(paths.pricing(lang))})`, "");
     for (const sec of [o.ask, o.steward]) out.push(`## ${sec.heading}`, "", sec.body, "");
     out.push(`## ${o.small.heading}`, "", `${o.small.body} ${abs(paths.download(lang))}`, "");
     out.push(`${o.cta} ${abs(paths.organisations(lang))}#form`, "");
