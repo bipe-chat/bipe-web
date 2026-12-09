@@ -168,23 +168,6 @@ export type Feature = {
 /** A step of the ICP ladder (ADR 0060). Internal: never rendered. */
 export type Icp = { id: string; step: number; current: boolean; adr: string; name: string; who: string; platforms: ("ios" | "android")[]; gate: string[] };
 
-/** An audience page (/para/<slug>/): names an ICP (ADR 0060), built from feature pages. Sections share feature ids across languages. */
-export type Audience = {
-  id: string;
-  icp: string;
-  slug: Copy<string>;
-  /** Optional phone scene (src/sim/scenes.ts) beside the section text. */
-  sections: { id: string; features: string[]; scene?: SceneId }[];
-} & Copy<{ name: string; title: string; headline: string; lede: string; sections: { heading: string; body: string }[]; note: string; cta: string; ctaSubject: string }>;
-
-/** An organisation audience page (/organizacoes/<slug>/, bipe#790): built from feature pages; `kind` preselects the organisation form. */
-export type OrganisationAudience = {
-  id: string;
-  kind: OrganisationKind;
-  slug: Copy<string>;
-  sections: { id: string; features: string[]; scene?: SceneId }[];
-} & Copy<{ name: string; title: string; headline: string; lede: string; sections: { heading: string; body: string }[]; note: string; cta: string }>;
-
 /** Bipe's price rules (ADR 0206): two meters that add up. Tiers: [first customer of the band, BRL per customer per year]. */
 export type PriceProposal = {
   /** Opt-in offers (ADR 0270; amounts are a proposal), outside the active-customer cap. */
@@ -263,9 +246,6 @@ export const product = { ...productData, features: productData.features.map((f) 
   areas: ({ id: string } & Copy<string>)[];
   features: Feature[];
   icps: Icp[];
-  audiences: Audience[];
-  featuresHub: Copy<{ lede: string }>;
-  audiencesHub: Copy<{ nav: string; title: string; lede: string }>;
   about: Copy<{ title: string; lede: string; sections: { heading: string; body: string }[] }>;
   origin: Copy<{ title: string; body: string }>;
   business: Copy<{ nav: string; title: string; lede: string; label: string; sections: { heading: string; points: string[] }[]; cta: string; ctaSubject: string; figureCaption: string; accountModel?: AccountModel }>;
@@ -295,9 +275,16 @@ export const product = { ...productData, features: productData.features.map((f) 
   organisations: Copy<{
     nav: string; label: string; title: string; lede: string; why: { heading: string; points: string[] }; figureCaption: string;
     ask: { heading: string; body: string }; steward: { heading: string; body: string }; small: { heading: string; body: string; button: string };
-    cta: string; aboutLink: string; card: { title: string; line: string }; form: OrganisationFormCopy; audiencesHeading: string;
+    cta: string; aboutLink: string; card: { title: string; line: string }; form: OrganisationFormCopy;
+    /** The organisations that scammers copy most (Digital Peace, 4 December 2026): one card each, no page of their own. */
+    who: { heading: string; items: { name: string; line: string }[] }; priceLink: string;
   }>;
-  organisationAudiences: OrganisationAudience[];
+  /** /bipe-e-whatsapp/: Bipe next to WhatsApp for the chats with money, documents or strangers. */
+  withWhatsApp: { features: string[] } & Copy<{
+    nav: string; title: string; lede: string;
+    keep: { heading: string; points: string[] }; move: { heading: string; points: string[] };
+    why: { heading: string; body: string }; cardsHeading: string;
+  }>;
   technical: Copy<{ nav: string; title: string; lede: string }> & { groups: TechGroup[] };
   redirects: Record<string, string>;
 };

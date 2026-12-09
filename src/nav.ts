@@ -3,13 +3,14 @@
 import { chrome } from "./copy";
 import { paths } from "./paths";
 import type { Route } from "./routes";
-import { accessibilityRegister, compare, dataRegister, distribution, privacyRegister, product, publicRepos, type Lang } from "./shared";
+import { accessibilityRegister, dataRegister, distribution, privacyRegister, product, publicRepos, type Lang } from "./shared";
 
 /** Tentpoles of the identity side. Their pages belong to the "trust" section. */
 export const identityTentpoles: readonly string[] = product.sides.find((s) => s.id === "other")!.tentpoles;
 
-/** The nav leads with the identity side (ADR 0047): its first tentpole page. */
+/** The nav leads with the identity side (ADR 0047): its first tentpole page. Then the other half of Digital Peace. */
 const trust = product.tentpoles.find((tp) => tp.id === identityTentpoles[0])!;
+const calm = product.tentpoles.find((tp) => tp.id === "calm")!;
 
 type Link = { href: string; label: string };
 
@@ -18,16 +19,14 @@ export function links(lang: Lang) {
   const c = chrome[lang];
   return {
     trust: { href: paths.tentpole(lang, trust), label: trust[lang].name },
+    calm: { href: paths.tentpole(lang, calm), label: calm[lang].name },
+    withWhatsApp: { href: paths.withWhatsApp(lang), label: product.withWhatsApp[lang].nav },
     scams: { href: paths.scams(lang), label: c.scams },
-    features: { href: paths.features(lang), label: c.features },
     parity: { href: paths.parity(lang), label: c.parity.title },
-    compare: { href: paths.compare(lang), label: compare[lang].nav },
     technology: { href: paths.technology(lang), label: product.technical[lang].nav },
     docs: { href: paths.docs(lang), label: c.docs },
     llms: { href: "/llms.txt", label: c.llms },
     download: { href: paths.download(lang), label: c.download },
-    audiences: { href: paths.audiences(lang), label: product.audiencesHub[lang].nav },
-    business: { href: paths.business(lang), label: product.business[lang].nav },
     pricing: { href: paths.pricing(lang), label: product.pricing[lang].nav },
     about: { href: paths.about(lang), label: c.about },
     brand: { href: paths.brand(lang), label: c.brand.link },
@@ -48,7 +47,7 @@ export function links(lang: Lang) {
 export type LinkId = keyof ReturnType<typeof links>;
 
 /** Header links in order, then the call-to-action button. On a phone the button sits beside the wordmark. */
-export const header = ["trust", "features", "about"] as const satisfies readonly LinkId[];
+export const header = ["trust", "calm", "organisations"] as const satisfies readonly LinkId[];
 export const headerCta = "download" satisfies LinkId;
 
 /**
@@ -57,10 +56,10 @@ export const headerCta = "download" satisfies LinkId;
  * "tentpoles" expands to every tentpole page in product.json order.
  */
 export const footer = [
-  { group: "product", links: ["tentpoles", "features", "parity", "download"] }, // What does it do, and how do I get it?
-  { group: "for", links: ["audiences", "business", "pricing"] }, // Is it for me?
-  { group: "learn", links: ["scams", "technology", "docs", "llms", "compare", "source", "versions"] }, // How does it work, can I check it?
-  { group: "bipe", links: ["about", "positions", "brand", "organisations", "accessibility", "contact"] }, // Who is behind it?
+  { group: "product", links: ["tentpoles", "withWhatsApp", "download"] }, // What does it do, and how do I get it?
+  { group: "for", links: ["organisations", "pricing"] }, // Is it for my organisation?
+  { group: "learn", links: ["scams", "technology", "parity", "docs", "llms", "source", "versions"] }, // How does it work, can I check it?
+  { group: "bipe", links: ["about", "positions", "brand", "accessibility", "contact"] }, // Who is behind it?
   { group: "legal", links: ["whoCanRead", "privacy", "lgpd", "terms", "feedRules"] }, // What happens to my data?
 ] as const satisfies readonly { group: keyof (typeof chrome)["pt"]["footerGroups"]; links: readonly (LinkId | "tentpoles")[] }[];
 
@@ -78,7 +77,7 @@ export function footerGroups(lang: Lang): { heading: string; links: Link[] }[] {
 }
 
 /** The nav item a page belongs to. A section is a link id, so its label is the link's label. */
-export type Section = Extract<LinkId, "trust" | "features" | "compare" | "download" | "business" | "about">;
+export type Section = Extract<LinkId, "trust" | "calm" | "withWhatsApp" | "download" | "organisations" | "about">;
 
 /**
  * Breadcrumb trail of a subpage: the hub pages whose path contains it, then the page itself.
