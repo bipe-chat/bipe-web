@@ -45,6 +45,7 @@ export function lgpdMarkdown(lang: Lang): string {
       `- **${c.labels.basis}:** ${b[lang]} (LGPD, ${b.article})${i.review && c.labels.review ? `. ${c.labels.review}` : ""}`,
       `- **${c.labels.retention}:** ${i[lang].retention}`,
       `- **${c.labels.where}:** ${i.places.map((id) => `${place(id)[lang]} (${where(place(id).brazil)})`).join("; ")}`,
+      `- **${c.labels.atRest}:** ${i.places.map((id) => place(id).atRest[lang]).join("; ")}`,
     ].join("\n");
   });
   const outside = r.places.filter((p) => p.brazil !== true).map((p) => {
