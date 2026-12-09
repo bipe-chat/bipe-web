@@ -12,8 +12,8 @@ import "./PixCard.css";
  */
 export type PixStatus = "issued" | "sent" | "received";
 
-export function PixCard({ lang, from, amount, description, status = "issued", copied = false, pause = false }: {
-  lang: Lang; from: string; amount: string; description?: string; status?: PixStatus; copied?: boolean; pause?: boolean;
+export function PixCard({ lang, from, amount, description, status = "issued", copied = false }: {
+  lang: Lang; from: string; amount: string; description?: string; status?: PixStatus; copied?: boolean;
 }) {
   const e = who(from);
   const name = e.name ?? "";
@@ -34,9 +34,7 @@ export function PixCard({ lang, from, amount, description, status = "issued", co
         <FakeQr seed={`${from}${amount}`} />
       </div>
       <p className="pixreq-bank">{t(lang, "bipe_pix_card_bank_name", name)}</p>
-      {status === "issued" && (pause
-        ? <div className="pixreq-action wait">{t(lang, "bipe_pause_countdown", "5")}</div>
-        : <div className={`pixreq-action${copied ? " done" : ""}`}>{t(lang, copied ? "bipe_pix_card_copied" : "bipe_pix_card_copy")}</div>)}
+      {status === "issued" && <div className={`pixreq-action${copied ? " done" : ""}`}>{t(lang, copied ? "bipe_pix_card_copied" : "bipe_pix_card_copy")}</div>}
       {status === "sent" && <p className="pixreq-status">{t(lang, "bipe_pix_card_status_sent", e.short ?? name)}</p>}
     </div>
   );

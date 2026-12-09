@@ -117,13 +117,15 @@ export function PlatformStatus({ lang, f }: { lang: Lang; f: Feature }) {
 }
 
 /** Mirrors BipeScamWarningView of the old iOS app: caution card under the message. */
-export function ScamWarningCard({ lang, kind }: { lang: Lang; kind: ScamKind }) {
+/** Spec scam-warning: inside the bubble, the title, the kind text and, for a money kind, the pause countdown (`children`). */
+export function ScamWarningCard({ lang, kind, children }: { lang: Lang; kind: ScamKind; children?: ReactNode }) {
   return (
     <div className="trust caution" role="note">
       <Icon name="warning" size={16} />
       <div>
         <strong>{t(lang, "bipe_scam_warning_title")}</strong>
         {t(lang, scamStringKey[kind])}
+        {children}
       </div>
     </div>
   );

@@ -8,33 +8,22 @@ import { chrome } from "../copy";
 import { handleProblem, reg, t, type Lang } from "../shared";
 import { reducedMotion } from "../platform";
 import { FakeQr } from "./PixCard";
-import { text, type Line, type RequestRow } from "./scenes";
+import { text, type Line, type Request, type RequestRow, type Text } from "./scenes";
 import { TrustMark } from "./ScenePhone";
 import "./PixCard.css";
 
 const VERIFIED = ["pix", "govbr", "institution", "company"];
 
-/** Money pause: the money-request card, then the copy button counts down before it unlocks.
- *  Under reduced motion the card shows the end state with no countdown (bipe#492). A screen reader hears the unlock once. */
-export function PauseCard({ lang, seconds }: { lang: Lang; seconds: number }) {
+/** Money pause (spec scam-warning, BipeMoneyPause): "Espere 5 s" counts down inside the scam warning of a money kind; copy and links stay off until it ends. */
+export function PauseLeft({ lang, seconds }: { lang: Lang; seconds: number }) {
   const [left, setLeft] = useState(seconds);
-  const [still, setStill] = useState(false);
   useEffect(() => {
-    if (reducedMotion()) { setStill(true); setLeft(0); }
-  }, []);
-  useEffect(() => {
-    if (left <= 0 || still) return;
+    if (reducedMotion()) return;
+    if (left <= 0) return;
     const id = setTimeout(() => setLeft(left - 1), 1000);
     return () => clearTimeout(id);
-  }, [left, still]);
-  const unlocked = left <= 0;
-  return (
-    <TrustCard level="caution" icon="warning" title={t(lang, "bipe_warning_money_request_title")}>
-      {t(lang, "bipe_warning_money_request_body")}
-      <div className="buttons"><span className={unlocked ? "" : "locked"}>{unlocked ? chrome[lang].sim.copyKey : t(lang, "bipe_pause_countdown", String(left))}</span></div>
-      {!still && <span className="visually-hidden" aria-live="polite">{unlocked ? chrome[lang].sim.copyKey : ""}</span>}
-    </TrustCard>
-  );
+  }, [left]);
+  return left > 0 ? <span className="pause-left">{t(lang, "bipe_pause_countdown", String(left))}</span> : null;
 }
 
 /** A charge from a CNPJ-verified institution or company. No link: the payer pays by Pix in the bank app. */
@@ -59,20 +48,23 @@ export function ChargeCard({ lang, from, amount, description, paid }: { lang: La
   );
 }
 
-export function PollCard({ lang, line }: { lang: Lang; line: Extract<Line, { card: "poll" }> }) {
+export function PollCard({ lang, line, from }: { lang: Lang; line: Extract<Line, { card: "poll" }>; from?: CastEntry }) {
   const c = chrome[lang].sim;
   const total = line.options.reduce((n, o) => n + o.votes, 0);
-  // A company's structured question (ADR 0081): options to tap, no vote counts.
+  // A company's question (spec question-card, ADR 0081): the seal and "Pergunta de <name>", big options, then the answer.
   if (line.ask) {
+    const mine = line.mine !== undefined ? text(line.options[line.mine].label, lang) : null;
     return (
-      <div className="poll">
-        <div className="poll-head"><Icon name="check" size={14} /> {c.ask}</div>
+      <div className="poll question">
+        <div className="poll-head">{from && <TrustMark lang={lang} trust={from.trust} size={14} />} {t(lang, "bipe_app_question_from", from ? label(from) : "")}</div>
         <strong>{text(line.question, lang)}</strong>
         {line.options.map((o, i) => (
           <div className={`poll-option${i === line.mine ? " mine" : ""}`} key={i}>
             <div className="poll-row"><span>{text(o.label, lang)}</span>{i === line.mine && <Icon name="check" size={14} />}</div>
           </div>
         ))}
+        {mine && <span className="sub">{t(lang, "bipe_app_question_your_answer", mine)}</span>}
+        {mine && <span className="sub">{t(lang, "bipe_app_question_change_hint")}</span>}
       </div>
     );
   }
@@ -117,37 +109,27 @@ export function JoinCard({ lang, id }: { lang: Lang; id: string }) {
 }
 
 /** Message requests above the chats: who asks, how new the account is, accept or ignore. */
+/**
+ * The Pedidos row (spec chat-requests, iOS ChatRequestsRow): one list row at the top of Conversas with the count.
+ * A request never shows in the chat list and carries no message text, so the row shows no preview and no name.
+ */
 export function Requests({ lang, rows }: { lang: Lang; rows: RequestRow[] }) {
-  const c = chrome[lang].sim;
   return (
-    <div className="requests msg">
-      <div className="requests-head">
-        <strong>{t(lang, "bipe_requests_title")}</strong>
-        <span className="unread">{rows.length}</span>
+    <div className="requests-row msg">
+      <span className="req-icon"><Icon name="person" size={26} /></span>
+      <div className="inbox-main">
+        <div className="inbox-top"><span className="name">{t(lang, "bipe_requests_title")}</span></div>
+        <div className="inbox-bottom"><span className="preview">{t(lang, "bipe_requests_row_body")}</span><span className="unread">{rows.length}</span></div>
       </div>
-      <p className="sub">{t(lang, "bipe_requests_row_body")}</p>
-      {rows.map((r) => {
-        const e = who(r.with);
-        return (
-          <div className="request" key={r.with}>
-            <div className="join-who">
-              <Avatar id={e.id} size={40} />
-              <div>
-                <div className="name">{label(e)} <TrustMark lang={lang} trust={e.trust} size={14} /></div>
-                <div className="sub">{t(lang, "bipe_banner_unverified_body", text(r.age, lang))}</div>
-              </div>
-            </div>
-            <p className="preview">{text(r.preview, lang)}</p>
-            <p className="sub">{t(lang, "bipe_request_unverified_body")}</p>
-            <div className="request-buttons"><span>{c.ignore}</span><span className="primary">{c.accept}</span></div>
-          </div>
-        );
-      })}
     </div>
   );
 }
 
 /** New chat by @: every typed handle runs through the reference handle rules. */
+/**
+ * The impostor's side of reserved names and lookalikes (spec handle-pick): someone tries to take a bank's @ in
+ * "Nome de usuário", and each attempt, disguised letters included, is refused by the reference rules.
+ */
 export function Lookup({ lang, typed, beat }: { lang: Lang; typed: string[]; beat: number }) {
   return (
     <>
@@ -157,8 +139,8 @@ export function Lookup({ lang, typed, beat }: { lang: Lang; typed: string[]; bea
           <div className="msg lookup" key={h}>
             <div className="handle-field mono">@{h}</div>
             {problem === "reserved"
-              ? <TrustCard level="danger" icon="warning" title={t(lang, "bipe_handle_reserved")}>{t(lang, "bipe_warning_reserved_name")}</TrustCard>
-              : <TrustCard level="neutral" icon="search">{t(lang, "bipe_start_chat_handle_not_found", h)}</TrustCard>}
+              ? <TrustCard level="caution" icon="warning" title={t(lang, "bipe_handle_reserved")} />
+              : <TrustCard level="verified" title={t(lang, "bipe_handle_available")} />}
           </div>
         );
       })}
@@ -207,6 +189,35 @@ export function VerifyPix({ lang, me, beat }: { lang: Lang; me: string; beat: nu
   );
 }
 
+/**
+ * gov.br verification (spec govbr-verify, iOS GovbrVerifyView): sign a short Bipe document in the gov.br app.
+ * Two numbered buttons in sequence (the next step is the prominent one), the safety line, then the verified name.
+ */
+export function VerifyGovbr({ lang, me, beat }: { lang: Lang; me: string; beat: number }) {
+  const e = who(me);
+  const name = e.name ?? "";
+  const done = beat >= 3;
+  return (
+    <div className="govbr">
+      <p className="form-card msg">{t(lang, "bipe_govbr_intro")}</p>
+      <span className="sub msg">{t(lang, "bipe_govbr_needs_level")}</span>
+      <div className="form-card msg">
+        {done ? (
+          <TrustCard level="verified" icon="check">{t(lang, "bipe_govbr_verified", name)}</TrustCard>
+        ) : beat === 2 ? (
+          <span className="sub">{t(lang, "bipe_govbr_checking")}</span>
+        ) : (
+          <>
+            <span className="step-btn next"><b>1</b>{t(lang, "bipe_govbr_download")}</span>
+            <span className="step-btn"><b>2</b>{t(lang, "bipe_govbr_upload")}</span>
+          </>
+        )}
+      </div>
+      <span className="sub msg">{t(lang, "bipe_govbr_safety")}</span>
+    </div>
+  );
+}
+
 /** Contacts already on Bipe: name and @ only, never the number. Then the switch to be found by number. */
 export function Contacts({ lang, found, beat }: { lang: Lang; found: string[]; beat: number }) {
   return (
@@ -227,9 +238,8 @@ export function Contacts({ lang, found, beat }: { lang: Lang; found: string[]; b
       })}
       {beat > found.length && (
         <>
+          {/* The switch to be found by number lives in Privacidade, not here (spec contacts). */}
           <div className="contact-row msg"><span className="link">{t(lang, "bipe_contacts_invite")}</span></div>
-          <div className="toggle-row msg"><span>{t(lang, "bipe_discovery_toggle")}</span><span className="switch on" /></div>
-          <p className="sub msg">{t(lang, "bipe_discovery_footer")}</p>
         </>
       )}
     </>
@@ -260,7 +270,7 @@ export function CallLine({ lang, line }: { lang: Lang; line: Extract<Line, { car
   return (
     <div className="call-line">
       <Icon name={line.video ? "video" : "call"} size={16} />
-      <span>{line.missed ? t(lang, "bipe_call_missed") : `${kind} · ${t(lang, "bipe_call_duration", String(line.minutes ?? 1))}`}</span>
+      <span>{line.missed ? t(lang, "bipe_call_missed") : `${kind}, ${t(lang, "bipe_call_duration", String(line.minutes ?? 1))}`}</span>
     </div>
   );
 }
@@ -354,17 +364,18 @@ export function AccountSwitcher({ lang, ids, beat }: { lang: Lang; ids: string[]
       {ids.slice(0, Math.max(1, beat)).map((id, i) => {
         const e = who(id);
         return (
-          <div className="contact-row msg" key={id}>
+          // A work account sits indented under its owner, with "Conta de trabalho" under its name (spec account-switcher).
+          <div className={`contact-row msg${e.trust === "company" ? " indent" : ""}`} key={id}>
             <Avatar id={id} size={40} />
             <div className="contact-main">
               <span className="name">{label(e)} <TrustMark lang={lang} trust={e.trust} size={14} /></span>
-              {e.handle && <span className="sub">@{e.handle}</span>}
+              <span className="sub">{e.trust === "company" ? t(lang, "bipe_account_work_line") : e.handle ? `@${e.handle}` : ""}</span>
             </div>
             {i === 0 && <Icon name="check" size={18} />}
           </div>
         );
       })}
-      {beat > ids.length && <div className="contact-row msg"><span className="link">{t(lang, "bipe_account_add")}</span></div>}
+      {beat > ids.length && <div className="contact-row msg"><span className="link">{t(lang, "bipe_app_account_new")}</span></div>}
     </>
   );
 }
@@ -428,6 +439,74 @@ export function Guardians({ lang, guardians, guarding, beat }: { lang: Lang; gua
           {guarding.map((id) => row(id, t(lang, "bipe_theft_mark_action")))}
         </>
       )}
+      {/* The phone's own theft protection, last section of Proteção contra roubo (iOS OsTheftProtectionSection). */}
+      <div className="form-card msg">
+        <strong>{t(lang, "bipe_os_theft_row_title")}</strong>
+        <span className="sub">{t(lang, "bipe_os_theft_row_body")}</span>
+        <span className="link">{t(lang, "bipe_os_theft_action")}</span>
+      </div>
     </>
   );
+}
+
+/**
+ * One chat request (spec chat-request, iOS ChatRequestView): the initial (photos hidden by default), name, @, the
+ * profile facts, the trust block and the caution lines, then the four actions. No message text before accept.
+ */
+export function RequestScreen({ lang, id, savedAs, request }: { lang: Lang; id: string; savedAs?: string; request: Request }) {
+  const e = who(id);
+  const verified = e.trust === "pix" || e.trust === "govbr";
+  const name = e.name ?? "";
+  const arg = (a: Text) => text(a, lang);
+  // BipeRelationshipNames: a saved full name that differs is a mismatch; a family label or nickname asks.
+  const nameWarning = verified && savedAs ? (savedAs.includes(" ") ? "mismatch" : "confirm") : "none";
+  return (
+    <div className="req-screen">
+      <Avatar id={id} size={52} photo={false} />
+      <strong className="request-name">{name}</strong>
+      {e.handle && <span className="sub">@{e.handle}</span>}
+      {request.facts?.map(([key, ...args]) => <span className="sub request-fact" key={key}>{t(lang, key, ...args.map(arg))}</span>)}
+      <div className={`request-trust ${verified ? "verified" : "caution"}`}>
+        {verified ? <span>{t(lang, "bipe_badge_verified_name_via", e.trust === "govbr" ? "gov.br" : "Pix", name)}</span>
+          : e.trust === "external" ? <span>{t(lang, "bipe_banner_external")}</span>
+          : <><strong>{t(lang, "bipe_banner_unverified_title")}</strong><span>{t(lang, "bipe_request_unverified_body")}</span></>}
+      </div>
+      {request.notContact && <TrustCard level="caution" icon="warning">{t(lang, "bipe_warning_not_your_contact", request.notContact)}</TrustCard>}
+      {request.photoMatch && <TrustCard level="caution" icon="warning">{t(lang, "bipe_warning_photo_match", request.photoMatch)}</TrustCard>}
+      {nameWarning === "mismatch" && <TrustCard level="danger" icon="warning">{t(lang, "bipe_warning_name_mismatch", name)}</TrustCard>}
+      {nameWarning === "confirm" && (
+        <TrustCard level="caution" title={t(lang, "bipe_warning_nickname_confirm_title")}>
+          {t(lang, "bipe_warning_nickname_confirm_body", savedAs ?? "", name)}
+          <div className="buttons"><span>{t(lang, "bipe_action_nickname_confirm_yes")}</span><span>{t(lang, "bipe_action_nickname_confirm_unsure")}</span></div>
+        </TrustCard>
+      )}
+      <div className="request-actions">
+        <span className="btn primary">{t(lang, "bipe_app_request_accept")}</span>
+        <span className="btn">{t(lang, "bipe_app_request_decline")}</span>
+        <span className="btn danger">{t(lang, "bipe_app_request_decline_block")}</span>
+        <span className="btn danger">{t(lang, "bipe_dm_report")}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Spec identity-change: the bar above the composer when a verified person is no longer verified (new phone without the old one). */
+export function IdentityChangeBar({ lang, name }: { lang: Lang; name: string }) {
+  return (
+    <div className="chat-bar caution">
+      <TrustCard level="caution" icon="shield">{t(lang, "bipe_identity_change_verified_body", name)}
+        <div className="buttons"><span>{t(lang, "bipe_identity_change_ok")}</span><span>{t(lang, "bipe_identity_change_learn_more")}</span></div>
+      </TrustCard>
+    </div>
+  );
+}
+
+/** Spec chat-timeline: the red theft banner above the composer once a guardian marked the account as stolen (ADR 0044). */
+export function TheftBar({ lang, name }: { lang: Lang; name: string }) {
+  return <div className="chat-bar danger"><TrustCard level="danger" icon="warning" title={t(lang, "bipe_theft_banner_title")}>{t(lang, "bipe_theft_banner_body", name)}</TrustCard></div>;
+}
+
+/** The theft marker under a message sent near the time of the theft (TheftMarkChecks): a small red icon and line. */
+export function TheftMarker({ lang }: { lang: Lang }) {
+  return <span className="theft-marker"><Icon name="warning" size={12} />{t(lang, "bipe_theft_message_marker")}</span>;
 }

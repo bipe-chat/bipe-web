@@ -98,3 +98,13 @@
 .pixcheck-app.on { font-weight: 600; }
 .push-icon.big { width: 54px; height: 54px; border-radius: 14px; }
 .pixcheck-blank { width: 54px; height: 54px; border-radius: 14px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+
+/* Owner agenda as a list (iOS AgendaOwnerView). */
+.agenda-daybar { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px; }
+.agenda-daybar .flip { transform: scaleX(-1); display: inline-flex; }
+.agenda-chips { display: flex; gap: 8px; padding: 4px 16px 8px; }
+.agenda-chips span { padding: 6px 12px; border-radius: 999px; background: var(--bipe-surface-raised); font-size: 0.875rem; font-weight: 600; }
+.agenda-chips span.on { background: var(--bipe-accent-fill); color: var(--bipe-ink-on-accent); }
+.agenda-time { width: 44px; flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
+.agenda-nowline { display: flex; align-items: center; gap: 6px; margin: 2px 16px; color: var(--bipe-trust-danger-ink); font-size: 0.75rem; font-weight: 700; }
+.agenda-nowline::after { content: ""; flex: 1; border-top: 2px solid var(--bipe-trust-danger-ink); }

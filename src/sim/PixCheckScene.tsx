@@ -32,10 +32,11 @@ export function PixCheckFlow({ lang, from, message, code, beat }: { lang: Lang; 
   const result = pixCheck(code, reg).code;
   if (!result) return null;
   const rows: [string, string][] = [
+    // Spec pix-check-result: name, city, amount, key, and the screen ends with the bank-name line.
     ["bipe_pix_check_field_name", result.name ?? ""],
+    ["bipe_pix_check_field_city", result.city ?? ""],
     ["bipe_pix_check_field_amount", result.amount ? brl(result.amount) : t(lang, "bipe_pix_check_amount_open")],
     ["bipe_pix_check_field_key", result.key ?? ""],
-    ["bipe_pix_check_field_city", result.city ?? ""],
   ];
   return (
     <Phone lang={lang} layout="form" head={t(lang, "bipe_pix_check_title")} footer={<span />}>
@@ -49,6 +50,7 @@ export function PixCheckFlow({ lang, from, message, code, beat }: { lang: Lang; 
       </div>
       <p className="sub msg">{t(lang, "bipe_pix_check_name_hint")}</p>
       <p className="sub msg">{t(lang, "bipe_pix_check_private")}</p>
+      <p className="msg"><strong>{t(lang, "bipe_pix_check_bank_name")}</strong></p>
       <span className="pill wide agenda-confirm">{t(lang, "bipe_pix_check_close")}</span>
     </Phone>
   );

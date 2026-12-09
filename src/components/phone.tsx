@@ -2,7 +2,7 @@
 // whole phone is scaled with CSS zoom, so every value can be copied 1:1 from the SwiftUI source
 // (old iOS app: TimelineItemBubbledStylerView, RoomHeaderView, MessageComposer, HomeScreenRoomCell).
 import { createContext, useContext, useId, type CSSProperties, type ReactNode } from "react";
-import { Avatar, label, who } from "../cast";
+import { label, who } from "../cast";
 import { chatBackground, markPath, t, type Lang } from "../shared";
 import { useClock } from "./clock";
 import { Icon, type IconName } from "./ui";
@@ -87,7 +87,8 @@ function ChatBackdrop() {
  * "list" is a tab root (large title, rows from the top). "form" is a pushed screen (back button, inline title).
  * `head` is the header pill content, the large title or the inline title. `footer` replaces the composer.
  */
-export function Phone({ lang, head, children, layout = "chat", footer }: { lang: Lang; head: ReactNode; children: ReactNode; layout?: Layout; footer?: ReactNode }) {
+/** `composer`: keep the composer under a footer bar (identity-change and theft bars sit above it). */
+export function Phone({ lang, head, children, layout = "chat", footer, composer = false }: { lang: Lang; head: ReactNode; children: ReactNode; layout?: Layout; footer?: ReactNode; composer?: boolean }) {
   const palette = useContext(PhonePalette);
   return (
     <div className="phone" style={PHONE_SHAPE} data-palette={palette === "acai" ? undefined : palette} aria-hidden="true">
@@ -97,6 +98,7 @@ export function Phone({ lang, head, children, layout = "chat", footer }: { lang:
         <NavBar layout={layout}>{head}</NavBar>
         <div className={`screen-body ${layout}`}>{children}</div>
         {footer ?? (layout === "chat" && <Composer lang={lang} />)}
+        {footer && composer && <Composer lang={lang} />}
         <div className="home-indicator" />
       </div>
     </div>
@@ -138,7 +140,7 @@ function Composer({ lang }: { lang: Lang }) {
   return (
     <div className="composer">
       <span className="glass round"><Icon name="plus" size={22} /></span>
-      <div className="glass field">{lang === "pt" ? "Mensagem…" : "Message…"}</div>
+      <div className="glass field">{t(lang, "bipe_app_timeline_composer_placeholder")}</div>
       <span className="glass round"><Icon name="mic" size={22} /></span>
     </div>
   );
@@ -146,12 +148,12 @@ function Composer({ lang }: { lang: Lang }) {
 
 /**
  * Floating iOS 26 tab bar (ADR 0053): Conversas, Grupos, Você, and search on its own.
- * `company`: company mode (ADR 0087) puts the Agenda tab next to the chats (bipe/docs/scheduling.md).
+ * `company`: a work account (spec app-tabs) has Conversas, Trabalho, Você; Agenda opens inside Trabalho.
  */
-export function TabBar({ lang, active, company = false }: { lang: Lang; active: "chats" | "agenda" | "you"; company?: boolean }) {
+export function TabBar({ lang, active, company = false }: { lang: Lang; active: "chats" | "work" | "you"; company?: boolean }) {
   const tabs: [string, IconName, string][] = [
     ["chats", "chat", "bipe_tab_chats"],
-    company ? ["agenda", "calendar", "bipe_tab_agenda"] : ["groups", "group", "bipe_tab_groups"],
+    company ? ["work", "briefcase", "bipe_tab_work"] : ["groups", "group", "bipe_tab_groups"],
     ["you", "person", "bipe_tab_you"],
   ];
   return (
@@ -179,26 +181,22 @@ export function runs(senders: (string | null)[]): Run[] {
 }
 
 /**
- * A message bubble with its time. In a group room, an incoming run starts with the sender's avatar and name.
- * `sender` is a cast id; pass it only in group rooms.
+ * A message bubble with its time, as the app draws it (TimelineRowView): in a group room the sender's name and seal
+ * sit inside the first bubble of a run, in accent ink, with no avatar. `warning` (the scam warning) sits inside the
+ * bubble, under the text and before the time. `sender` is a cast id; pass it only in group rooms.
  */
-export function Bubble({ lang, out = false, run = "single", sender, savedAs, mark, children }: {
-  lang: Lang; out?: boolean; run?: Run; sender?: string; savedAs?: string; mark?: ReactNode; children: ReactNode;
+export function Bubble({ lang, out = false, run = "single", sender, savedAs, mark, warning, children }: {
+  lang: Lang; out?: boolean; run?: Run; sender?: string; savedAs?: string; mark?: ReactNode; warning?: ReactNode; children: ReactNode;
 }) {
   const time = useClock(lang);
   const head = sender && !out && (run === "single" || run === "first");
   const e = sender ? who(sender) : null;
   return (
-    <div className={`bubble-row ${out ? "out" : "in"} ${run}${sender && !out ? " grouped" : ""}`}>
-      {head && e && (
-        <div className="sender-head">
-          <Avatar id={e.id} size={32} savedAs={savedAs} />
-          <span className="sender-name">{label(e, savedAs)}</span>
-          {mark}
-        </div>
-      )}
-      <div className={`bubble ${out ? "out" : "in"} ${run}`}>
+    <div className={`bubble-row ${out ? "out" : "in"} ${run}`}>
+      <div className={`bubble ${out ? "out" : "in"} ${run}${warning ? " warned" : ""}`}>
+        {head && e && <span className="sender-name">{label(e, savedAs)} {mark}</span>}
         <span className="text">{children}</span>
+        {warning}
         <time className="time" data-clock={lang}>{time}</time>
       </div>
     </div>
