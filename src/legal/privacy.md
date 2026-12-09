@@ -1,9 +1,10 @@
 # Privacy policy
-_Bipe, test version. Updated 8 December 2026._
+_Bipe, test version. Updated 9 December 2026._
 
 Bipe is a Brazilian messaging app, still in testing. This page tells you plainly what data we keep, where it lives and why. The Portuguese version is the reference text.
 
 ## What changed
+- **9 December 2026:** the policy says how each kind of data is stored on the server and in outside services. The "How it is stored" table is in [Your data on Bipe](/en/lgpd/). No right changed.
 - **8 December 2026:** the policy now describes location and maps, the public profile and the public feed, scam signals, guardians, invites and group links, businesses, the work account, the reseller mark, voice audio, news and signing in on a computer. No right changed.
 
 ## Who looks after your data
@@ -49,6 +50,8 @@ During testing, Bipe is run by Centaur Labs OÜ, the controller of your data: Se
 - We don't show your phone number to other people in the app.
 
 ## Where your data lives
+On the server, the database and the files sit on the machine's disk, with no encryption layer of its own. Whether the cloud that hosts the machine encrypts that disk is not yet confirmed. Backups are encrypted before they leave the server. In outside services, the protection is each service's own. Every place, with its protection, is in [Your data on Bipe](/en/lgpd/).
+
 In Brazil. The servers are in São Paulo, with a Brazilian cloud company, and the encrypted backups are in Brazil too. Bipe doesn't exchange messages with other servers: federation is off. What leaves Brazil:
 
 - **Starlings, in the European Union:** the organisation request, the message from the website, and the text of the chat with Bipe Support and of problem reports.

@@ -1,9 +1,10 @@
 # Política de privacidade
-_Bipe, versão de testes. Atualizada em 8 de dezembro de 2026._
+_Bipe, versão de testes. Atualizada em 9 de dezembro de 2026._
 
 O Bipe é um app de mensagens brasileiro e ainda está em fase de testes. Aqui você vê, sem rodeio, quais dados a gente guarda, onde eles ficam e por quê.
 
 ## O que mudou
+- **9 de dezembro de 2026:** a política diz como cada dado fica guardado no servidor e nos serviços de fora. A tabela de "Como fica guardado" está em [Seus dados no Bipe](/lgpd/). Nenhum direito mudou.
 - **8 de dezembro de 2026:** a política passou a descrever a localização e os mapas, o perfil público e o feed público, os sinais de golpe, os guardiões, os convites e links de grupo, os negócios, a conta de trabalho, a marca de revenda, os áudios, as novidades e a entrada pelo computador. Nenhum direito mudou.
 
 ## Quem cuida dos seus dados
@@ -49,6 +50,8 @@ Durante os testes, o Bipe é tocado pela Centaur Labs OÜ, a controladora dos se
 - Não mostra seu número de telefone para outras pessoas no app.
 
 ## Onde seus dados ficam
+No servidor, o banco de dados e os arquivos ficam no disco da máquina, sem uma camada de criptografia própria. Se a nuvem que hospeda a máquina criptografa esse disco ainda não foi confirmado. As cópias de segurança são criptografadas antes de sair do servidor. Nos serviços de fora, a proteção é a de cada serviço. Cada lugar, com a sua proteção, está em [Seus dados no Bipe](/lgpd/).
+
 No Brasil. Os servidores ficam em São Paulo, numa empresa brasileira de nuvem, e as cópias de segurança cifradas também ficam no Brasil. O Bipe não troca mensagens com outros servidores: a federação está desligada. O que sai do Brasil:
 
 - **Starlings, na União Europeia:** o pedido de organização, a mensagem pelo site e o texto da conversa com o Suporte Bipe e dos avisos de problema.
