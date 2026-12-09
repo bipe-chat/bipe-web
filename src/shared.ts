@@ -238,7 +238,7 @@ export type AccountModel = {
 
 export const product = { ...productData, features: productData.features.map((f) => ({ ...f, status: featureStatus(f.id) })) } as unknown as {
   promise: Copy<{ title: string; lede: string }>;
-  home: { proof: string[]; features: string[]; business?: { features: string[] } & Copy<{ title: string; line: string }> };
+  home: { proof: string[]; proofLines: Record<"pt" | "en", Record<string, string>>; features: string[]; business?: { features: string[] } & Copy<{ title: string; line: string }> };
   realFake: Copy<{ title: string; lede: string; caption: string }>;
   headlineTest: { experiment: string; active: boolean; arms: ({ id: string; angle: string } & Copy<string>)[] };
   sides: Side[];
