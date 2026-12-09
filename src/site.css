@@ -88,9 +88,10 @@ h3 { font-family: var(--brand); font-weight: 800; font-size: 1.1875rem; margin: 
 .section { padding-top: 72px; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
 /* Home: the always-true promises in one row under the hero. */
-.proof { list-style: none; margin: 0; padding: 24px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px 24px; border-top: 1px solid var(--tone-sub, rgba(255, 255, 255, .88)); }
-.proof a { display: flex; gap: 14px; align-items: flex-start; color: inherit; text-decoration: none; }
-.proof a > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.proof { list-style: none; margin: 0; padding: 28px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; border-top: 1px solid var(--tone-sub, rgba(255, 255, 255, .88)); }
+.proof a { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; color: inherit; text-decoration: none; }
+.proof a > :first-child { margin-bottom: 10px; }
+@media (max-width: 860px) { .proof { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .proof a:hover strong { color: var(--acai); }
 .foot-end { display: flex; align-items: center; gap: 20px; }
 /* Not "social": Safari content blockers (social filter lists) hide elements with that class name. */
@@ -198,7 +199,7 @@ a.card.feature { display: flex; }
 
 /* Phone: the simulated iOS app (src/components/phone.tsx). Inside the phone 1px = 1pt, copied from the
    SwiftUI source. The frame is 417pt wide (402pt screen plus bezel); zoom scales the whole phone. */
-.phone { --phone-zoom: .86; zoom: var(--phone-zoom); width: 417px; flex: none; min-height: 0; aspect-ratio: var(--phone-ratio); padding: var(--phone-bezel); display: flex; background: var(--phone-body) 0 0 / 100% 100% no-repeat; filter: drop-shadow(0 26px 30px rgba(40, 10, 40, .28)); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.phone { --phone-zoom: .7; zoom: var(--phone-zoom); width: 417px; flex: none; min-height: 0; aspect-ratio: var(--phone-ratio); padding: var(--phone-bezel); display: flex; background: var(--phone-body) 0 0 / 100% 100% no-repeat; filter: drop-shadow(0 26px 30px rgba(40, 10, 40, .28)); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 @media (max-width: 420px) { .phone { --phone-zoom: .72; } }
 @media (max-width: 360px) { .phone { --phone-zoom: .64; } }
 /* Display Zoom: the screen contents render 1.15x larger, as on an iPhone with Display Zoom set to

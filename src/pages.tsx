@@ -60,7 +60,7 @@ export function HomePage({ lang }: { lang: Lang }) {
           <p className="lede">{product.promise[lang].lede}</p>
           <p className="hero-actions">
             <a className="button primary" href={paths.download(lang)}>{c.home.try}</a>
-            <a className="button secondary" href={paths.withWhatsApp(lang)}>{product.withWhatsApp[lang].nav}</a>
+            <a className="button secondary" href={paths.tentpole(lang, lead)}>{c.howItWorks}</a>
           </p>
           <p className="small muted" style={{ marginTop: 14 }}>{c.home.testing}</p>
         </div>
@@ -70,7 +70,7 @@ export function HomePage({ lang }: { lang: Lang }) {
         <ul className="proof">
           {product.home.proof.map((id) => {
             const f = byId(id);
-            return <li key={id}><a href={paths.feature(lang, f)}><FeatureIcon f={f} /><span><strong>{f[lang].name}</strong><span className="small muted">{f[lang].body}</span></span></a></li>;
+            return <li key={id}><a href={paths.feature(lang, f)}><FeatureIcon f={f} /><strong>{f[lang].name}</strong><span className="small muted">{product.home.proofLines[lang][id]}</span></a></li>;
           })}
         </ul>
       </section>
