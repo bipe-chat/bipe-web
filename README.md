@@ -8,7 +8,13 @@ pnpm build
 pnpm preview
 ```
 
-Content comes from `../bipe-shared/product/`. See `AGENTS.md` and `../bipe/docs/website.md`.
+Clone [bipe-shared](https://github.com/bipe-chat/bipe-shared) and [bipe-app](https://github.com/bipe-chat/bipe-app) next to this repo (`../bipe-shared`, `../bipe-app`). `pnpm build` reads both.
+
+- Page content, feature status and download links come from `../bipe-shared/product/`. Do not write them into a page.
+- The site is static. Each page is prerendered to HTML, and a `.md` twin sits beside it. pt-BR is at `/`, English under `/en/`.
+- Generated files (`.generated/`) are not edited by hand.
+
+`AGENTS.md` has the full rules.
 
 ## Licence and contributing
 
