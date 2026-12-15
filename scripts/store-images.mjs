@@ -11,7 +11,7 @@
 //
 // Options (paths are relative to bipe-web):
 //   --device      iphone69 | asc-header | play-phone | play-feature | ig-post | ig-story | ig-square (default iphone69).
-//                 No iPad: the store set is iPhone and Play only (bipe#419).
+//                 ipad13 is the iPhone panels on an iPad canvas, for the App Store check that asks for a 13" iPad image.
 //   --locale      pt-BR | en-US (default: every locale in appstore.md)
 //   --shared      bipe-shared clone; gives the parser and the listing (default ../bipe-shared)
 //   --listing     the listing file (default <shared>/product/appstore.md). Any file with a `## Screenshots`
@@ -46,6 +46,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Targets that are not in appstore/devices.mjs. They all use the iPhone captures (`captureFrom`), which
 // are the site's phone scenes (scripts/scene-captures.mjs); the story keeps text out of the bands the IG bars cover (LAYOUT.story in lib/panels.mjs).
 const OTHER_DEVICES = {
+  // App Store iPad 13" set (bipe-chat/bipe#1707). The app is iPhone-only, but App Store Connect refuses a submission
+  // without a 13" iPad screenshot (STATE_ERROR.SCREENSHOT_REQUIRED.IPAD_13_PROFILE, 2026-12-15). The panels are the
+  // phone layout on an iPad canvas, from the iPhone captures. This entry wins over the ipad13 row of devices.mjs,
+  // which has no captures.
+  ipad13: { label: 'iPad 13"', platform: "ios", kind: "phone", ascDeviceType: "IPAD_PRO_3GEN_129", width: 2064, height: 2752, captureFrom: "iphone69" },
   "play-phone": { label: "Play phone", platform: "android", kind: "play", width: 1080, height: 1920, captureFrom: "iphone69" },
   "play-feature": { label: "Play feature graphic", platform: "android", kind: "feature", width: 1024, height: 500, captureFrom: "iphone69" },
   // App Store product page header and search results (iOS 27 creative assets): one universal 16:9 PNG.
